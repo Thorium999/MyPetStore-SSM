@@ -32,8 +32,11 @@
             <section class="content">
                 <div class="content__head">
                     <h1>
+                        <span th:if="${parentCategoryName != null}"
+                              th:text="${parentCategoryName} + ' · '">犬类 · </span>
                         <span th:text="${currentCategory != null ? currentCategory.name : '全部商品'}">全部商品</span>
-                        <span th:if="${productType != 'ALL'}"
+                        <!-- 从二级进来时标题已经是二级名（含类型），不再重复挂"· 宠物" -->
+                        <span th:if="${productType != 'ALL' and parentCategoryName == null}"
                               th:text="' · ' + (${productType == 'PETS'} ? '宠物' : '用品')"> · 宠物</span>
                     </h1>
                     <span class="hint" th:text="'共 ' + ${page.total} + ' 件'">共 0 件</span>

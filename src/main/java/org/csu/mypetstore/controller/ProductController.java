@@ -71,33 +71,42 @@ public String productList(@RequestParam(required = false) Long categoryId,
     long currentPage = ParamCheck.page(page);
     long currentSize = ParamCheck.pageSize(pageSize, ProductService.DEFAULT_PAGE_SIZE);
 
-    // 分类参数格式由 Spring 转成 400；格式合法但不存在要 404，不能静默展示全部商品
+    // 页面状态统一成「一级分类 + 类型」：从首页点二级进来（如 101）时，
+    // 折算成 犬类 + 宠物，这样筛选按钮的选中态和 URL 都能对上。
     Category selected = null;
     if (categoryId != null) {
         selected = categoryService.findById(categoryId)
                                   .orElseThrow(() -> ParamCheck.notFound("该分类不存在或已不可用"));
     }
 
-    // 页面状态统一成「一级分类 + 类型」：从首页点二级进来（如 101）时，
-    // 折算成 犬类 + 宠物，这样筛选按钮的选中态和 URL 都能对上。
     Long activeTopId = null;
-    if (selected != null) {
-        if (selected.getParentId() == null)
-            activeTopId = selected.getId();
-        else {
-            activeTopId = selected.getParentId();
-            type = CategoryService.typeOf(selected);
-        }
+    List<Long> categoryIds;
+    if (selected == null) {
+        categoryIds = categoryService.resolveProductCategoryIds(null, type);
+    } else if (selected.getParentId() == null) {
+        activeTopId = selected.getId();
+        categoryIds = categoryService.resolveProductCategoryIds(activeTopId, type);
+    } else {
+        // 从二级进入：范围就锁这个二级，不再按类型过滤。
+        // 否则编码不符合后缀约定的分类（管理端新增的）会退化成"整类"甚至查不到商品。
+        activeTopId = selected.getParentId();
+        categoryIds = List.of(selected.getId());
+        type = CategoryService.typeOf(selected);
     }
 
-    List<Long> categoryIds = categoryService.resolveProductCategoryIds(activeTopId, type);
     Page<Product> result = productService.search(categoryIds, appliedSort, appliedKeyword,
                                                  currentPage, currentSize);
 
     model.addAttribute("nav", categoryService.getNavigation());
     model.addAttribute("page", result);
     model.addAttribute("activeTopId", activeTopId);
-    model.addAttribute("currentCategory", categoryService.findById(activeTopId).orElse(null));
+    // 标题展示"当前条件"：从二级进来就显示二级（带上它的一级），否则显示一级
+    model.addAttribute("currentCategory", selected != null ? selected
+                                                          : categoryService.findById(activeTopId).orElse(null));
+    model.addAttribute("parentCategoryName",
+            selected != null && selected.getParentId() != null
+            ? categoryService.findById(selected.getParentId()).map(Category::getName).orElse(null)
+            : null);
     model.addAttribute("productType", type);
     model.addAttribute("sort", appliedSort);
     model.addAttribute("keyword", appliedKeyword);

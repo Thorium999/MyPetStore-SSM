@@ -33,13 +33,14 @@ void returnsFiveTopLevelNodes() {
 }
 
 @Test
-void everyTopLevelHasTwoChildren() {
+void everyTopLevelHasChildren() {
     List<CategoryNavigation> nav = categoryService.getNavigation();
     
-    assertThat(nav).allSatisfy(node -> assertThat(node.children()).hasSize(2));
+    // 种子是"每个一级两个二级"，但管理端可以再加；这里只要求至少有一个，且犬类必备宠物/用品
+    assertThat(nav).allSatisfy(node -> assertThat(node.children()).isNotEmpty());
     assertThat(nav.get(0).children())
             .extracting(Category::getName)
-            .containsExactly("宠物", "用品");
+            .contains("宠物", "用品");
 }
 
 @Test
@@ -52,13 +53,17 @@ void childrenBelongToTheirParent() {
 
 @Test
 void resolvesAllSecondLevelIdsWhenNoCategoryGiven() {
-    assertThat(categoryService.resolveProductCategoryIds(null, CategoryService.TYPE_ALL)).hasSize(10);
+    List<Long> resolved = categoryService.resolveProductCategoryIds(null, CategoryService.TYPE_ALL);
+
+    assertThat(resolved).hasSizeGreaterThanOrEqualTo(10);
+    assertThat(resolved).doesNotContainNull();
 }
 
 @Test
 void resolvesTopLevelToBothChildren() {
+    // 犬类下必须包含宠物(101)与用品(102)；管理端再加的二级也合法
     assertThat(categoryService.resolveProductCategoryIds(1L, CategoryService.TYPE_ALL))
-            .containsExactly(101L, 102L);
+            .contains(101L, 102L);
 }
 
 @Test
@@ -81,7 +86,12 @@ void resolvesSecondLevelToItself() {
 
 @Test
 void resolvesPetsTypeAcrossAllTopLevels() {
-    assertThat(categoryService.resolveProductCategoryIds(null, CategoryService.TYPE_PETS)).hasSize(5);
+    List<Long> resolved = categoryService.resolveProductCategoryIds(null, CategoryService.TYPE_PETS);
+
+    // 不写死条数：只要筛出来的每个都是 _PETS 后缀的二级分类
+    assertThat(resolved).isNotEmpty();
+    assertThat(resolved).allSatisfy(id -> assertThat(categoryService.findById(id).orElseThrow().getCode())
+                                                 .endsWith("_PETS"));
 }
 
 @Test

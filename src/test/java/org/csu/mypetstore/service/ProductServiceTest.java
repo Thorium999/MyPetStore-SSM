@@ -1,7 +1,9 @@
 package org.csu.mypetstore.service;
 
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.csu.mypetstore.entity.Product;
+import org.csu.mypetstore.mapper.ProductMapper;
 import org.csu.mypetstore.entity.ProductImage;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,13 +21,10 @@ class ProductServiceTest {
 
 private static final String ON_SALE = ProductService.STATUS_ON_SALE;
 
-/**
- * 种子数据：60 个商品，其中 54 个上架
- */
-private static final long ON_SALE_TOTAL = 54L;
-
 @Autowired
 private ProductService productService;
+@Autowired
+private ProductMapper productMapper;
 
 @Test
 void newArrivalsAreThreeOnSaleProducts() {
@@ -59,8 +58,12 @@ void searchDefaultsToSixPerPage() {
     
     assertThat(result.getSize()).isEqualTo(ProductService.DEFAULT_PAGE_SIZE);
     assertThat(result.getRecords()).hasSize(ProductService.DEFAULT_PAGE_SIZE);
-    assertThat(result.getTotal()).isEqualTo(ON_SALE_TOTAL);
-    assertThat(result.getPages()).isEqualTo(ON_SALE_TOTAL / ProductService.DEFAULT_PAGE_SIZE);
+    // 不写死 54：管理端上下架会改变在售数，这里和库里的实际值比
+    long onSale = productMapper.selectCount(
+            Wrappers.<Product>lambdaQuery().eq(Product::getStatus, ProductService.STATUS_ON_SALE));
+    assertThat(result.getTotal()).isEqualTo(onSale);
+    assertThat(result.getPages()).isEqualTo((onSale + ProductService.DEFAULT_PAGE_SIZE - 1)
+                                            / ProductService.DEFAULT_PAGE_SIZE);
 }
 
 @Test
