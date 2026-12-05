@@ -18,7 +18,8 @@ public static void set(HttpSession session, LoginUser user) {
 }
 
 public static LoginUser get(HttpSession session) {
-    return (LoginUser) session.getAttribute(KEY);
+    // 没有会话（比如第一次访问受保护页面）时返回 null，由调用方决定怎么处理
+    return session == null ? null : (LoginUser) session.getAttribute(KEY);
 }
 
 public static boolean isLoggedIn(HttpSession session) {
