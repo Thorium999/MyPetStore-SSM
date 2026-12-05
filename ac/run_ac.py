@@ -17,6 +17,7 @@ MyPetStore 实验一 · 验收场景自动取证（PRD 第 11 章 AC-01 ~ AC-34�
 
 import argparse
 import http.cookiejar
+import io
 import json
 import os
 import re
@@ -1048,6 +1049,25 @@ def ac34(c, chk):
     chk.add('重复确认不改完成时间', first, scalar(f'SELECT completed_at FROM sales_order WHERE id={oid}'))
 
 
+def ac32(c, chk):
+    """交付可复现：种子行数正确、两端同时在线、应用启动不自动建表或清库。"""
+    expect = {'store_user': 4, 'category': 15, 'product': 60, 'product_image': 100,
+              'cart_item': 10, 'sales_order': 10, 'sales_order_item': 20}
+    for table, want in expect.items():
+        got = int(scalar(f'SELECT COUNT(*) FROM {table}', '-1'))
+        chk.add(f'{table} 行数', want, got)
+
+    status_u, _, _ = c.get('/main')
+    status_a, _, _ = c.get('/signon')
+    chk.add('用户端在线', 200, status_u)
+    chk.add('管理端在线', 200, status_a)
+
+    # 配置层面确认：应用启动不建表、不清库（CON-08）
+    config = os.path.join(SQL_DIR, '..', 'application-dev.yaml')
+    text = io.open(config, encoding='utf-8').read() if os.path.exists(config) else ''
+    chk.truth('启动不自动执行 SQL 脚本', 'mode: never' in text)
+
+
 SCENARIOS = [
     ('AC-01', '游客从 Main 进分类与详情', 'FR-G-00~03', ac01),
     ('AC-02', '首页两个栏目取数与下架排除', 'FR-G-01', ac02),
@@ -1080,6 +1100,7 @@ SCENARIOS = [
     ('AC-29', '发货状态与首次时间', 'FR-A-06', ac29),
     ('AC-30', '订单查询与参数校验', 'FR-O-03', ac30),
     ('AC-31', '脚本注入与表单防护', 'NFR-02/04', ac31),
+    ('AC-32', '初始化与两端同时启动', 'CON-01~08', ac32),
     ('AC-33', 'P1 资料与改密', 'FR-U-03/04', ac33),
     ('AC-34', 'P1 确认收货', 'FR-O-05', ac34),
 ]

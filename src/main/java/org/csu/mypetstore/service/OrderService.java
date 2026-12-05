@@ -140,8 +140,15 @@ public Long placeOrder(Long userId, Receiver receiver) {
         orderItemMapper.insert(line);
     }
     
-    // 下单成功才清车；上面的异常会让这次删除也不会执行
-    cartItemMapper.delete(Wrappers.<CartItem>lambdaQuery().eq(CartItem::getUserId, userId));
+    // 清车并**校验清理结果**：同一车被并发提交时，后到的事务在这里删到 0 行，
+    // 直接抛异常整体回滚，避免"两个订单、扣两次库存"（PRD FR-O-02 / AC-17）
+    List<Long> itemIds = cartItems.stream().map(CartItem::getId).toList();
+    int deleted = cartItemMapper.delete(Wrappers.<CartItem>lambdaQuery()
+                                                 .eq(CartItem::getUserId, userId)
+                                                 .in(CartItem::getId, itemIds));
+    if (deleted != itemIds.size())
+        throw new OrderException("购物车已被其他请求结算，请刷新后重试");
+
     return order.getId();
 }
 
