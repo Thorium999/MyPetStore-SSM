@@ -3,7 +3,10 @@ package org.csu.mypetstore.interceptor;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.csu.mypetstore.entity.User;
+import org.csu.mypetstore.service.UserService;
 import org.csu.mypetstore.session.LoginSession;
+import org.csu.mypetstore.session.LoginUser;
 import org.csu.mypetstore.session.PendingCartAdd;
 import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Component;
@@ -22,18 +25,36 @@ public class LoginInterceptor implements HandlerInterceptor {
 
 private static final String SIGNON = "/signon?returnUrl=";
 
+private final UserService userService;
+
+public LoginInterceptor(UserService userService) {
+    this.userService = userService;
+}
+
 @Override
 public boolean preHandle(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
                          @NonNull Object handler)
 throws IOException {
     HttpSession session = request.getSession();
-    if (LoginSession.isLoggedIn(session))
+    if (LoginSession.isLoggedIn(session) && isActiveCustomer(session))
         return true;
+
+    // 账号在别处被禁用或降权：会话里的身份立即作废，重新登录（PRD 2.3 / AC-07）
+    session.removeAttribute(LoginSession.KEY);
     
     String target = rememberIntentAndPickTarget(request, session);
     String encoded = URLEncoder.encode(target, StandardCharsets.UTF_8);
     response.sendRedirect(request.getContextPath() + SIGNON + encoded);
     return false;
+}
+
+/** 会话里的人是"现在还启用着的普通用户"才算数，角色与状态都回库里核对。 */
+private boolean isActiveCustomer(HttpSession session) {
+    Long userId = LoginSession.get(session).id();
+    return userService.findById(userId)
+                      .filter(user -> "ENABLED".equals(user.getStatus()))
+                      .filter(user -> LoginUser.ROLE_CUSTOMER.equals(user.getRole()))
+                      .isPresent();
 }
 
 /**

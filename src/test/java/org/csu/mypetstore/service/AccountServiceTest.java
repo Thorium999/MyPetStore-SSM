@@ -28,11 +28,11 @@ void acceptsEnabledCustomer() {
 }
 
 @Test
-void acceptsAdminAndMarksRole() {
+void rejectsAdminAccountOnUserSide() {
+    // PRD FR-U-01：用户端只接受启用的 CUSTOMER，管理员账号不能从这里登录
     LoginResult result = accountService.authenticate("admin", PASSWORD);
-    
-    assertThat(result.isOk()).isTrue();
-    assertThat(result.user().isAdmin()).isTrue();
+
+    assertThat(result.isOk()).isFalse();
 }
 
 @Test

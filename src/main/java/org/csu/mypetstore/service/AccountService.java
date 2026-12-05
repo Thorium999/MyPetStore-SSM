@@ -40,6 +40,10 @@ public LoginResult authenticate(String username, String rawPassword) {
     if (!STATUS_ENABLED.equals(user.getStatus()))
         return LoginResult.disabled();
     
+    // 用户端只认 CUSTOMER：管理员账号不能从这里登录（PRD FR-U-01）
+    if (!LoginUser.ROLE_CUSTOMER.equals(user.getRole()))
+        return LoginResult.badCredentials();
+    
     return LoginResult.ok(LoginUser.from(user));
 }
 
