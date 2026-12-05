@@ -2,8 +2,8 @@ package org.csu.mypetstore.interceptor;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.csu.mypetstore.security.CsrfToken;
 import lombok.extern.slf4j.Slf4j;
+import org.csu.mypetstore.security.CsrfToken;
 import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;

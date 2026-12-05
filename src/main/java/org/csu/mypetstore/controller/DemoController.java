@@ -17,21 +17,22 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/demo")
 public class DemoController {
 
-    private final UserService userService;
+private final UserService userService;
 
-    public DemoController(UserService userService) {
-        this.userService = userService;
-    }
+public DemoController(UserService userService) {
+    this.userService = userService;
+}
 
-    @GetMapping
-    public String ping() {
-        return "Spring MVC 初始化成功";
-    }
+@GetMapping
+public String ping() {
+    return "Spring MVC 初始化成功";
+}
 
-    @GetMapping("/user")
-    public UserView user(@RequestParam String username) {
-        return userService.findByUsername(username)
-                .map(UserView::of)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "用户不存在"));
-    }
+@GetMapping("/user")
+public UserView user(@RequestParam String username) {
+    return userService.findByUsername(username)
+                      .map(UserView::of)
+                      .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "用户不存在"));
+}
+
 }

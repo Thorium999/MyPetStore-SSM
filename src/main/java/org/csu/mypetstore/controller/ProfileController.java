@@ -18,63 +18,66 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 public class ProfileController {
 
-    private final UserService userService;
+private final UserService userService;
 
-    public ProfileController(UserService userService) {
-        this.userService = userService;
-    }
+public ProfileController(UserService userService) {
+    this.userService = userService;
+}
 
-    @GetMapping("/profile")
-    public String profile(HttpSession session, Model model) {
-        LoginUser login = LoginSession.get(session);
-        User user = userService.findById(login.id()).orElseThrow();
-        model.addAttribute("user", user);
-        return "profile";
-    }
+@GetMapping("/profile")
+public String profile(HttpSession session, Model model) {
+    LoginUser login = LoginSession.get(session);
+    User user = userService.findById(login.id()).orElseThrow();
+    model.addAttribute("user", user);
+    return "profile";
+}
 
-    @PostMapping("/profile")
-    public String updateProfile(@RequestParam(required = false) String displayName,
-                                @RequestParam(required = false) String email,
-                                @RequestParam(required = false) String phone,
-                                HttpSession session,
-                                RedirectAttributes redirect) {
-        LoginUser login = LoginSession.get(session);
-        String error = userService.updateProfile(login.id(), displayName, email, phone);
-        if (error != null) {
-            redirect.addFlashAttribute("error", error);
-            redirect.addFlashAttribute("displayName", displayName);
-            redirect.addFlashAttribute("email", email);
-            redirect.addFlashAttribute("phone", phone);
-            return "redirect:/profile";
-        }
-
-        // 显示名会出现在顶栏，同步更新会话里的最小身份
-        LoginSession.set(session, new LoginUser(login.id(), login.username(),
-                displayName.trim(), login.role()));
-        redirect.addFlashAttribute("notice", "资料已保存");
+@PostMapping("/profile")
+public String updateProfile(@RequestParam(required = false) String displayName,
+                            @RequestParam(required = false) String email,
+                            @RequestParam(required = false) String phone,
+                            HttpSession session,
+                            RedirectAttributes redirect) {
+    LoginUser login = LoginSession.get(session);
+    String error = userService.updateProfile(login.id(), displayName, email, phone);
+    if (error != null) {
+        redirect.addFlashAttribute("error", error);
+        redirect.addFlashAttribute("displayName", displayName);
+        redirect.addFlashAttribute("email", email);
+        redirect.addFlashAttribute("phone", phone);
         return "redirect:/profile";
     }
+    
+    // 显示名会出现在顶栏：从库里重新读，既避开对入参判空，也保证和数据库一致
+    LoginUser refreshed = userService.findById(login.id())
+                                     .map(LoginUser::from)
+                                     .orElse(login);
+    LoginSession.set(session, refreshed);
+    redirect.addFlashAttribute("notice", "资料已保存");
+    return "redirect:/profile";
+}
 
-    @GetMapping("/password")
-    public String passwordPage() {
-        return "password";
+@GetMapping("/password")
+public String passwordPage() {
+    return "password";
+}
+
+@PostMapping("/password")
+public String changePassword(@RequestParam(required = false) String oldPassword,
+                             @RequestParam(required = false) String newPassword,
+                             @RequestParam(required = false) String confirmPassword,
+                             HttpSession session,
+                             RedirectAttributes redirect) {
+    LoginUser login = LoginSession.get(session);
+    String error = userService.changePassword(login.id(), oldPassword, newPassword, confirmPassword);
+    if (error != null) {
+        redirect.addFlashAttribute("error", error);
+        return "redirect:/password";
     }
+    
+    // 改密成功后结束本浏览器会话，要求用新密码重新登录
+    session.invalidate();
+    return "redirect:/signon?changed=1";
+}
 
-    @PostMapping("/password")
-    public String changePassword(@RequestParam(required = false) String oldPassword,
-                                 @RequestParam(required = false) String newPassword,
-                                 @RequestParam(required = false) String confirmPassword,
-                                 HttpSession session,
-                                 RedirectAttributes redirect) {
-        LoginUser login = LoginSession.get(session);
-        String error = userService.changePassword(login.id(), oldPassword, newPassword, confirmPassword);
-        if (error != null) {
-            redirect.addFlashAttribute("error", error);
-            return "redirect:/password";
-        }
-
-        // 改密成功后结束本浏览器会话，要求用新密码重新登录
-        session.invalidate();
-        return "redirect:/signon?changed=1";
-    }
 }

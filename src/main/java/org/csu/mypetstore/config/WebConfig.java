@@ -26,7 +26,7 @@ public void addInterceptors(InterceptorRegistry registry) {
     
     registry.addInterceptor(loginInterceptor)
             .addPathPatterns("/cart", "/cart/**", "/checkout", "/orders", "/orders/**",
-                                 "/profile", "/password");
+                             "/profile", "/password");
 }
 
 }

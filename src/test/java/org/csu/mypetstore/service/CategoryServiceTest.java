@@ -54,7 +54,7 @@ void childrenBelongToTheirParent() {
 @Test
 void resolvesAllSecondLevelIdsWhenNoCategoryGiven() {
     List<Long> resolved = categoryService.resolveProductCategoryIds(null, CategoryService.TYPE_ALL);
-
+    
     assertThat(resolved).hasSizeGreaterThanOrEqualTo(10);
     assertThat(resolved).doesNotContainNull();
 }
@@ -87,11 +87,11 @@ void resolvesSecondLevelToItself() {
 @Test
 void resolvesPetsTypeAcrossAllTopLevels() {
     List<Long> resolved = categoryService.resolveProductCategoryIds(null, CategoryService.TYPE_PETS);
-
+    
     // 不写死条数：只要筛出来的每个都是 _PETS 后缀的二级分类
     assertThat(resolved).isNotEmpty();
     assertThat(resolved).allSatisfy(id -> assertThat(categoryService.findById(id).orElseThrow().getCode())
-                                                 .endsWith("_PETS"));
+                                                  .endsWith("_PETS"));
 }
 
 @Test

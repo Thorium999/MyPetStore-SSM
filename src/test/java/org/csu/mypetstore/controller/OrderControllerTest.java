@@ -106,7 +106,7 @@ void successfulOrderRedirectsToDetail() throws Exception {
     cartService.addItem(ALICE, 22L, 2);
     MockHttpSession session = sessionFor(ALICE);
     mockMvc.perform(get("/checkout").session(session)).andExpect(status().isOk());
-
+    
     mockMvc.perform(post("/orders").param("_csrf", CSRF)
                                    .session(session)
                                    .param("receiverName", "林同学")
@@ -178,7 +178,7 @@ private Long placeOrder(Long userId) throws Exception {
     // 两次请求必须复用同一个会话，否则快照不在同一个 Session 里
     MockHttpSession session = sessionFor(userId);
     mockMvc.perform(get("/checkout").session(session)).andExpect(status().isOk());
-
+    
     String location = mockMvc.perform(post("/orders").param("_csrf", CSRF)
                                                      .session(session)
                                                      .param("receiverName", "林同学")

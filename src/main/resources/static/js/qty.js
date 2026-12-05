@@ -6,8 +6,8 @@
  * - 所在 form 带 data-autosubmit 时，值一改就提交（购物车用）
  */
 (function () {
-    document.querySelectorAll('.qty').forEach(function (box) {
-        const input = box.querySelector('.qty__input');
+    document.querySelectorAll(".qty").forEach(function (box) {
+        const input = box.querySelector(".qty__input");
         if (!input) {
             return;
         }
@@ -15,7 +15,7 @@
         const min = Number(input.min) || 1;
         const max = Number(input.max) || min;
         const form = input.form;
-        const autoSubmit = !!form && form.hasAttribute('data-autosubmit');
+        const autoSubmit = !!form && form.hasAttribute("data-autosubmit");
 
         const current = function () {
             const value = Math.trunc(Number(input.value));
@@ -38,35 +38,35 @@
             }
         };
 
-        box.querySelectorAll('.qty__step').forEach(function (button) {
-            button.addEventListener('click', function () {
+        box.querySelectorAll(".qty__step").forEach(function (button) {
+            button.addEventListener("click", function () {
                 commit(current() + Number(button.dataset.step));
             });
         });
 
-        input.addEventListener('focus', function () {
+        input.addEventListener("focus", function () {
             input.select();
         });
 
-        input.addEventListener('keydown', function (event) {
-            if (['.', ',', 'e', 'E', '+', '-'].indexOf(event.key) >= 0) {
+        input.addEventListener("keydown", function (event) {
+            if ([".", ",", "e", "E", "+", "-"].indexOf(event.key) >= 0) {
                 event.preventDefault();
             }
         });
 
-        input.addEventListener('input', function () {
-            if (input.value.indexOf('.') >= 0) {
+        input.addEventListener("input", function () {
+            if (input.value.indexOf(".") >= 0) {
                 input.value = String(Math.trunc(Number(input.value)) || min);
             }
         });
 
-        input.addEventListener('change', function () {
+        input.addEventListener("change", function () {
             commit(current());
         });
 
         // 非自动提交的表单（详情页加购）：提交前再夹一次
         if (form && !autoSubmit) {
-            form.addEventListener('submit', function () {
+            form.addEventListener("submit", function () {
                 input.value = clamp(current());
             });
         }

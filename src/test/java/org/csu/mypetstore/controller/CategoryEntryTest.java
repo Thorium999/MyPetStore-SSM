@@ -37,10 +37,10 @@ private ProductMapper productMapper;
 @Test
 void secondLevelEntryOnlyShowsItsOwnProducts() throws Exception {
     Category top = categoryMapper.selectOne(Wrappers.<Category>lambdaQuery()
-                                                     .isNull(Category::getParentId)
-                                                     .orderByAsc(Category::getId)
-                                                     .last("LIMIT 1"));
-
+                                                    .isNull(Category::getParentId)
+                                                    .orderByAsc(Category::getId)
+                                                    .last("LIMIT 1"));
+    
     // 模拟管理端历史上建出来的"编码没有类型后缀"的二级分类
     Category legacy = new Category();
     legacy.setCode("LEGACY-NO-SUFFIX");
@@ -48,14 +48,14 @@ void secondLevelEntryOnlyShowsItsOwnProducts() throws Exception {
     legacy.setParentId(top.getId());
     legacy.setSortOrder(99);
     categoryMapper.insert(legacy);
-
+    
     Product product = productMapper.selectOne(Wrappers.<Product>lambdaQuery()
-                                                       .eq(Product::getStatus, "ON_SALE")
-                                                       .orderByAsc(Product::getId)
-                                                       .last("LIMIT 1"));
+                                                      .eq(Product::getStatus, "ON_SALE")
+                                                      .orderByAsc(Product::getId)
+                                                      .last("LIMIT 1"));
     product.setCategoryId(legacy.getId());
     productMapper.updateById(product);
-
+    
     mockMvc.perform(get("/category").param("categoryId", String.valueOf(legacy.getId())))
            .andExpect(status().isOk())
            .andExpect(content().string(containsString(product.getName())))
@@ -65,10 +65,10 @@ void secondLevelEntryOnlyShowsItsOwnProducts() throws Exception {
 @Test
 void firstLevelEntryStillCoversAllChildren() throws Exception {
     Category top = categoryMapper.selectOne(Wrappers.<Category>lambdaQuery()
-                                                     .isNull(Category::getParentId)
-                                                     .orderByAsc(Category::getId)
-                                                     .last("LIMIT 1"));
-
+                                                    .isNull(Category::getParentId)
+                                                    .orderByAsc(Category::getId)
+                                                    .last("LIMIT 1"));
+    
     mockMvc.perform(get("/category").param("categoryId", String.valueOf(top.getId())))
            .andExpect(status().isOk())
            .andExpect(content().string(containsString(top.getName())));

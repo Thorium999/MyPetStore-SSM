@@ -44,7 +44,7 @@
             <input type="hidden" name="status" th:value="${status}"/>
             <input type="hidden" name="pageSize" th:value="${pageSize}"/>
             <input type="search" name="orderNo" th:value="${orderNo}" maxlength="40"
-                   placeholder="输入完整订单号"/>
+                   placeholder="输入完整订单号" aria-label="完整订单号"/>
             <button class="btn btn--ghost" type="submit">查询</button>
             <a class="linkish" th:if="${!#strings.isEmpty(orderNo)}"
                th:href="@{/orders(status=${status}, pageSize=${pageSize})}">清除</a>

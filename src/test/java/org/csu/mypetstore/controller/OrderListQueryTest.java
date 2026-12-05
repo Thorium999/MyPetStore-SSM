@@ -26,69 +26,70 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class OrderListQueryTest {
 
-    private static final Long ALICE = 1L;
+private static final Long ALICE = 1L;
 
-    @Autowired
-    private MockMvc mockMvc;
-    @Autowired
-    private OrderService orderService;
+@Autowired
+private MockMvc mockMvc;
+@Autowired
+private OrderService orderService;
 
-    @Test
-    void filtersByStatus() throws Exception {
-        List<OrderSummary> all = orderService.listOrders(ALICE);
-        String target = pickStatusWithData(all);
+@Test
+void filtersByStatus() throws Exception {
+    List<OrderSummary> all = orderService.listOrders(ALICE);
+    String target = pickStatusWithData(all);
+    
+    long expected = all.stream().filter(o -> o.status().equals(target)).count();
+    
+    mockMvc.perform(get("/orders").param("status", target).session(aliceSession()))
+           .andExpect(status().isOk())
+           .andExpect(content().string(containsString("共 " + expected + " 单")));
+}
 
-        long expected = all.stream().filter(o -> o.status().equals(target)).count();
+@Test
+void searchesByExactOrderNo() throws Exception {
+    List<OrderSummary> all = orderService.listOrders(ALICE);
+    String orderNo = all.get(0).orderNo();
+    
+    mockMvc.perform(get("/orders").param("orderNo", orderNo).session(aliceSession()))
+           .andExpect(status().isOk())
+           .andExpect(content().string(containsString("共 1 单")))
+           .andExpect(content().string(containsString(orderNo)));
+    
+    // 只匹配完整订单号，不做模糊查询
+    mockMvc.perform(get("/orders").param("orderNo", orderNo.substring(0, orderNo.length() - 1))
+                                  .session(aliceSession()))
+           .andExpect(content().string(containsString("没有符合条件的订单")));
+}
 
-        mockMvc.perform(get("/orders").param("status", target).session(aliceSession()))
-               .andExpect(status().isOk())
-               .andExpect(content().string(containsString("共 " + expected + " 单")));
-    }
+@Test
+void rejectsIllegalStatus() throws Exception {
+    mockMvc.perform(get("/orders").param("status", "SHIPPING").session(aliceSession()))
+           .andExpect(status().isBadRequest());
+}
 
-    @Test
-    void searchesByExactOrderNo() throws Exception {
-        List<OrderSummary> all = orderService.listOrders(ALICE);
-        String orderNo = all.get(0).orderNo();
+@Test
+void rejectsOverlongOrderNo() throws Exception {
+    mockMvc.perform(get("/orders").param("orderNo", "A".repeat(41)).session(aliceSession()))
+           .andExpect(status().isBadRequest());
+}
 
-        mockMvc.perform(get("/orders").param("orderNo", orderNo).session(aliceSession()))
-               .andExpect(status().isOk())
-               .andExpect(content().string(containsString("共 1 单")))
-               .andExpect(content().string(containsString(orderNo)));
+@Test
+void respectsPageSize() throws Exception {
+    mockMvc.perform(get("/orders").param("pageSize", "2").session(aliceSession()))
+           .andExpect(status().isOk())
+           .andExpect(content().string(containsString("class=\"orders\"")));
+    mockMvc.perform(get("/orders").param("pageSize", "0").session(aliceSession()))
+           .andExpect(status().isBadRequest());
+}
 
-        // 只匹配完整订单号，不做模糊查询
-        mockMvc.perform(get("/orders").param("orderNo", orderNo.substring(0, orderNo.length() - 1))
-                                      .session(aliceSession()))
-               .andExpect(content().string(containsString("没有符合条件的订单")));
-    }
+private String pickStatusWithData(List<OrderSummary> all) {
+    return all.get(0).status();
+}
 
-    @Test
-    void rejectsIllegalStatus() throws Exception {
-        mockMvc.perform(get("/orders").param("status", "SHIPPING").session(aliceSession()))
-               .andExpect(status().isBadRequest());
-    }
+private MockHttpSession aliceSession() {
+    MockHttpSession session = new MockHttpSession();
+    session.setAttribute(LoginSession.KEY, new LoginUser(ALICE, "alice", "林同学", "CUSTOMER"));
+    return session;
+}
 
-    @Test
-    void rejectsOverlongOrderNo() throws Exception {
-        mockMvc.perform(get("/orders").param("orderNo", "A".repeat(41)).session(aliceSession()))
-               .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void respectsPageSize() throws Exception {
-        mockMvc.perform(get("/orders").param("pageSize", "2").session(aliceSession()))
-               .andExpect(status().isOk())
-               .andExpect(content().string(containsString("class=\"orders\"")));
-        mockMvc.perform(get("/orders").param("pageSize", "0").session(aliceSession()))
-               .andExpect(status().isBadRequest());
-    }
-
-    private String pickStatusWithData(List<OrderSummary> all) {
-        return all.get(0).status();
-    }
-
-    private MockHttpSession aliceSession() {
-        MockHttpSession session = new MockHttpSession();
-        session.setAttribute(LoginSession.KEY, new LoginUser(ALICE, "alice", "林同学", "CUSTOMER"));
-        return session;
-    }
 }

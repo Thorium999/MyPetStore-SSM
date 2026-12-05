@@ -34,7 +34,7 @@ void countsByStatus() {
             Wrappers.<Product>lambdaQuery().eq(Product::getStatus, ON_SALE));
     long draft = productMapper.selectCount(
             Wrappers.<Product>lambdaQuery().eq(Product::getStatus, DRAFT));
-
+    
     // 种子是 54 / 6；管理端上架或新增会改变分布，所以只校验"两种状态加起来就是全部"
     assertThat(onSale).isPositive();
     assertThat(draft).isPositive();

@@ -15,17 +15,18 @@ import org.springframework.web.server.ResponseStatusException;
 @Controller
 public class DemoPageController {
 
-    private final UserService userService;
+private final UserService userService;
 
-    public DemoPageController(UserService userService) {
-        this.userService = userService;
-    }
+public DemoPageController(UserService userService) {
+    this.userService = userService;
+}
 
-    @GetMapping("/demo/user-page")
-    public String userPage(@RequestParam String username, Model model) {
-        User user = userService.findByUsername(username)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "用户不存在"));
-        model.addAttribute("user", user);
-        return "user";
-    }
+@GetMapping("/demo/user-page")
+public String userPage(@RequestParam String username, Model model) {
+    User user = userService.findByUsername(username)
+                           .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "用户不存在"));
+    model.addAttribute("user", user);
+    return "user";
+}
+
 }

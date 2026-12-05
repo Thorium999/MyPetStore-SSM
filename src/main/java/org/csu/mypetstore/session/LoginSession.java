@@ -26,8 +26,4 @@ public static boolean isLoggedIn(HttpSession session) {
     return get(session) != null;
 }
 
-public static void clear(HttpSession session) {
-    session.removeAttribute(KEY);
-}
-
 }

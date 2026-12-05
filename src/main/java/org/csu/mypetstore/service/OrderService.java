@@ -1,5 +1,6 @@
 package org.csu.mypetstore.service;
 
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.csu.mypetstore.dto.CartSnapshot;
@@ -153,22 +154,18 @@ public OrderAction pay(Long userId, Long orderId, boolean simulateSuccess) {
     SalesOrder order = findOwnOrder(userId, orderId).orElse(null);
     if (order == null)
         return OrderAction.fail("订单不存在");
-
+    
     // 显式模拟失败：不改状态、不生成凭证、不动库存，允许重试或取消
     if (!simulateSuccess) {
         if (!STATUS_PENDING_PAYMENT.equals(order.getStatus()))
             return OrderAction.fail(describeNotPayable(order.getStatus()));
         return OrderAction.fail("模拟支付失败：订单仍为待付款，可重试或取消");
     }
-
-    int affected = orderMapper.update(null, Wrappers.<SalesOrder>lambdaUpdate()
-                                                    .set(SalesOrder::getStatus, STATUS_PAID)
-                                                    .set(SalesOrder::getPaymentMethod, "MOCK")
-                                                    .set(SalesOrder::getPaymentNo, nextPaymentNo())
-                                                    .set(SalesOrder::getPaidAt, LocalDateTime.now())
-                                                    .eq(SalesOrder::getId, orderId)
-                                                    .eq(SalesOrder::getUserId, userId)
-                                                    .eq(SalesOrder::getStatus, STATUS_PENDING_PAYMENT));
+    
+    int affected = orderMapper.update(null, transitionTo(userId, orderId, STATUS_PENDING_PAYMENT, STATUS_PAID)
+            .set(SalesOrder::getPaymentMethod, "MOCK")
+            .set(SalesOrder::getPaymentNo, nextPaymentNo())
+            .set(SalesOrder::getPaidAt, LocalDateTime.now()));
     
     if (affected == 0)
         return OrderAction.fail(describeNotPayable(order.getStatus()));
@@ -186,12 +183,8 @@ public OrderAction cancel(Long userId, Long orderId) {
     if (order == null)
         return OrderAction.fail("订单不存在");
     
-    int affected = orderMapper.update(null, Wrappers.<SalesOrder>lambdaUpdate()
-                                                    .set(SalesOrder::getStatus, STATUS_CANCELLED)
-                                                    .set(SalesOrder::getCancelledAt, LocalDateTime.now())
-                                                    .eq(SalesOrder::getId, orderId)
-                                                    .eq(SalesOrder::getUserId, userId)
-                                                    .eq(SalesOrder::getStatus, STATUS_PENDING_PAYMENT));
+    int affected = orderMapper.update(null, transitionTo(userId, orderId, STATUS_PENDING_PAYMENT, STATUS_CANCELLED)
+            .set(SalesOrder::getCancelledAt, LocalDateTime.now()));
     
     if (affected == 0)
         return OrderAction.fail(describeNotCancellable(order.getStatus()));
@@ -224,16 +217,12 @@ public OrderAction confirmReceipt(Long userId, Long orderId) {
     SalesOrder order = findOwnOrder(userId, orderId).orElse(null);
     if (order == null)
         return OrderAction.fail("订单不存在");
-
-    int affected = orderMapper.update(null, Wrappers.<SalesOrder>lambdaUpdate()
-                                                    .set(SalesOrder::getStatus, STATUS_COMPLETED)
-                                                    .set(SalesOrder::getCompletedAt, LocalDateTime.now())
-                                                    .eq(SalesOrder::getId, orderId)
-                                                    .eq(SalesOrder::getUserId, userId)
-                                                    .eq(SalesOrder::getStatus, STATUS_SHIPPED));
+    
+    int affected = orderMapper.update(null, transitionTo(userId, orderId, STATUS_SHIPPED, STATUS_COMPLETED)
+            .set(SalesOrder::getCompletedAt, LocalDateTime.now()));
     if (affected == 0)
         return OrderAction.fail(describeNotConfirmable(order.getStatus()));
-
+    
     return OrderAction.ok("已确认收货，订单完成");
 }
 
@@ -245,6 +234,18 @@ private String describeNotConfirmable(String status) {
         case STATUS_CANCELLED -> "订单已取消";
         default -> "当前状态不可确认收货";
     };
+}
+
+/**
+ * 三个状态动作共用的条件更新：只有"本人 + 当前状态仍是 from"才会改，
+ * 时间字段与支付字段由调用方接着 set。
+ */
+private LambdaUpdateWrapper<SalesOrder> transitionTo(Long userId, Long orderId, String from, String to) {
+    return Wrappers.<SalesOrder>lambdaUpdate()
+                   .set(SalesOrder::getStatus, to)
+                   .eq(SalesOrder::getId, orderId)
+                   .eq(SalesOrder::getUserId, userId)
+                   .eq(SalesOrder::getStatus, from);
 }
 
 private String describeNotPayable(String status) {
@@ -276,18 +277,18 @@ private String nextPaymentNo() {
 public Page<OrderSummary> pageOrders(Long userId, String status, String orderNo,
                                      long page, long pageSize) {
     Page<SalesOrder> result = orderMapper.selectPage(new Page<>(page, pageSize),
-            Wrappers.<SalesOrder>lambdaQuery()
-                    .eq(SalesOrder::getUserId, userId)
-                    .eq(status != null, SalesOrder::getStatus, status)
-                    .eq(orderNo != null && !orderNo.isBlank(), SalesOrder::getOrderNo, orderNo)
-                    .orderByDesc(SalesOrder::getCreatedAt)
-                    .orderByDesc(SalesOrder::getId));
-
+                                                     Wrappers.<SalesOrder>lambdaQuery()
+                                                             .eq(SalesOrder::getUserId, userId)
+                                                             .eq(status != null, SalesOrder::getStatus, status)
+                                                             .eq(orderNo != null && !orderNo.isBlank(), SalesOrder::getOrderNo, orderNo)
+                                                             .orderByDesc(SalesOrder::getCreatedAt)
+                                                             .orderByDesc(SalesOrder::getId));
+    
     Page<OrderSummary> mapped = new Page<>(result.getCurrent(), result.getSize(), result.getTotal());
     mapped.setRecords(result.getRecords().stream()
                             .map(order -> new OrderSummary(order.getId(), order.getOrderNo(),
-                                    order.getStatus(), statusLabel(order.getStatus()),
-                                    order.getTotalAmount(), order.getCreatedAt()))
+                                                           order.getStatus(), statusLabel(order.getStatus()),
+                                                           order.getTotalAmount(), order.getCreatedAt()))
                             .toList());
     return mapped;
 }

@@ -1070,7 +1070,7 @@ SET d.product_id = p.id
 WHERE p.id IS NOT NULL;
 UPDATE _petstore_demo_cart d LEFT JOIN store_user u ON u.username = d.username
     LEFT JOIN product p ON p.sku = d.sku
-SET d.user_id = u.id,
+SET d.user_id    = u.id,
     d.product_id = p.id
 WHERE u.id IS NOT NULL
   AND p.id IS NOT NULL;

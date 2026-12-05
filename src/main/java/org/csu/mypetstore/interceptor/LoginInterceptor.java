@@ -24,7 +24,7 @@ private static final String SIGNON = "/signon?returnUrl=";
 
 @Override
 public boolean preHandle(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
-                                 @NonNull Object handler)
+                         @NonNull Object handler)
 throws IOException {
     HttpSession session = request.getSession();
     if (LoginSession.isLoggedIn(session))

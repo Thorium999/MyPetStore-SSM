@@ -2,8 +2,8 @@ package org.csu.mypetstore.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.csu.mypetstore.dto.CartLine;
-import org.csu.mypetstore.dto.CheckoutDraft;
 import org.csu.mypetstore.dto.CartSnapshot;
+import org.csu.mypetstore.dto.CheckoutDraft;
 import org.csu.mypetstore.entity.CartItem;
 import org.csu.mypetstore.entity.Product;
 import org.csu.mypetstore.mapper.CartItemMapper;
@@ -27,7 +27,9 @@ public class CartService {
 public static final int MIN_QUANTITY = 1;
 public static final int MAX_QUANTITY = ProductService.MAX_QUANTITY;
 
-/** 同一购物车最多 20 种 SKU（PRD 6.8） */
+/**
+ * 同一购物车最多 20 种 SKU（PRD 6.8）
+ */
 public static final int MAX_DISTINCT_SKUS = 20;
 
 private final CartItemMapper cartItemMapper;
@@ -114,7 +116,7 @@ public String addItem(Long userId, Long productId, int quantity) {
                 Wrappers.<CartItem>lambdaQuery().eq(CartItem::getUserId, userId));
         if (kinds >= MAX_DISTINCT_SKUS)
             return "购物车最多放 " + MAX_DISTINCT_SKUS + " 种商品，请先移除一些";
-
+        
         CartItem item = new CartItem();
         item.setUserId(userId);
         item.setProductId(productId);
@@ -195,9 +197,9 @@ public String removeItem(Long userId, Long itemId, Long expectedVersion) {
 public CheckoutDraft createDraft(Long userId) {
     CartSnapshot cart = getCart(userId);
     List<CheckoutDraft.DraftLine> lines = cart.lines().stream()
-            .map(line -> new CheckoutDraft.DraftLine(line.itemId(), line.productId(),
-                    line.quantity(), line.version(), line.price()))
-            .toList();
+                                              .map(line -> new CheckoutDraft.DraftLine(line.itemId(), line.productId(),
+                                                                                       line.quantity(), line.version(), line.price()))
+                                              .toList();
     return new CheckoutDraft(lines, cart.totalAmount(), LocalDateTime.now());
 }
 
@@ -212,13 +214,13 @@ public String describeChange(CheckoutDraft draft, CartSnapshot current) {
         return "购物车里有已下架、已售罄或超出库存的商品，请先处理";
     if (draft == null)
         return "结算信息已失效（会话可能过期），请重新确认订单";
-
+    
     Map<Long, CheckoutDraft.DraftLine> expected = draft.lines().stream()
-            .collect(Collectors.toMap(CheckoutDraft.DraftLine::itemId, Function.identity()));
-
+                                                       .collect(Collectors.toMap(CheckoutDraft.DraftLine::itemId, Function.identity()));
+    
     if (expected.size() != current.lines().size())
         return "购物车内容已变化（条数不同），请重新确认订单";
-
+    
     for (CartLine line : current.lines()) {
         CheckoutDraft.DraftLine before = expected.get(line.itemId());
         if (before == null)
@@ -228,10 +230,10 @@ public String describeChange(CheckoutDraft draft, CartSnapshot current) {
         if (before.unitPrice().compareTo(line.price()) != 0)
             return "「" + line.name() + "」的价格已变化，请重新确认订单";
     }
-
+    
     if (draft.totalAmount().compareTo(current.totalAmount()) != 0)
         return "订单金额已变化，请重新确认订单";
-
+    
     return null;
 }
 

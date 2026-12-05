@@ -13,9 +13,9 @@ import java.util.List;
 public record CheckoutDraft(List<DraftLine> lines, BigDecimal totalAmount, LocalDateTime createdAt)
         implements Serializable {
 
-    public static final String SESSION_KEY = "checkoutDraft";
+public static final String SESSION_KEY = "checkoutDraft";
 
-    public record DraftLine(Long itemId, Long productId, int quantity, long version, BigDecimal unitPrice)
-            implements Serializable {
-    }
+public record DraftLine(Long itemId, Long productId, int quantity, long version, BigDecimal unitPrice)
+        implements Serializable {}
+    
 }

@@ -46,22 +46,25 @@ public String updateProfile(Long userId, String displayName, String email, Strin
     User user = userMapper.selectById(userId);
     if (user == null)
         return "账号不存在";
-
+    
     String name = trim(displayName);
     String mail = trim(email);
     String tel = trim(phone);
-
+    
     if (name.isEmpty() || name.length() > NAME_MAX)
         return "显示名不能为空，且不超过 " + NAME_MAX + " 个字符";
     if (mail.length() > EMAIL_MAX)
         return "邮箱不能超过 " + EMAIL_MAX + " 个字符";
     if (tel.length() > PHONE_MAX)
         return "电话不能超过 " + PHONE_MAX + " 个字符";
-
-    user.setDisplayName(name);
-    user.setEmail(mail.isEmpty() ? null : mail);
-    user.setPhone(tel.isEmpty() ? null : tel);
-    userMapper.updateById(user);
+    
+    // 必须用显式 set：MyBatis-Plus 的 updateById 默认跳过 null 字段，
+    // 那样"把邮箱清空"就成了空操作
+    userMapper.update(null, Wrappers.<User>lambdaUpdate()
+                                     .set(User::getDisplayName, name)
+                                     .set(User::getEmail, mail.isEmpty() ? null : mail)
+                                     .set(User::getPhone, tel.isEmpty() ? null : tel)
+                                     .eq(User::getId, userId));
     return null;
 }
 
@@ -74,10 +77,10 @@ public String changePassword(Long userId, String oldPassword, String newPassword
     User user = userMapper.selectById(userId);
     if (user == null)
         return "账号不存在";
-
+    
     if (oldPassword == null || !passwordEncoder.matches(oldPassword, user.getPasswordHash()))
         return "当前密码不正确";
-
+    
     if (newPassword == null || newPassword.isEmpty())
         return "新密码不能为空";
     if (!newPassword.equals(confirmPassword))
@@ -92,13 +95,15 @@ public String changePassword(Long userId, String oldPassword, String newPassword
         return "新密码需至少包含字母、数字、符号中的两类";
     if (passwordEncoder.matches(newPassword, user.getPasswordHash()))
         return "新密码不能与当前密码相同";
-
+    
     user.setPasswordHash(passwordEncoder.encode(newPassword));
     userMapper.updateById(user);
     return null;
 }
 
-/** 统计字母、数字、符号各出现过哪几类。 */
+/**
+ * 统计字母、数字、符号各出现过哪几类。
+ */
 private int characterClasses(String password) {
     boolean letter = false;
     boolean digit = false;
