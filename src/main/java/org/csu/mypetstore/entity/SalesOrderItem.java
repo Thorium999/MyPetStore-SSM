@@ -16,22 +16,23 @@ import java.math.BigDecimal;
 @TableName("sales_order_item")
 public class SalesOrderItem {
 
-    @TableId(type = IdType.AUTO)
-    private Long id;
+@TableId(type = IdType.AUTO)
+private Long id;
 
-    private Long orderId;
+private Long orderId;
 
-    private Long productId;
+private Long productId;
 
-    private String skuSnapshot;
+private String skuSnapshot;
 
-    private String productNameSnapshot;
+private String productNameSnapshot;
 
-    private String coverImageSnapshot;
+private String coverImageSnapshot;
 
-    private BigDecimal unitPrice;
+private BigDecimal unitPrice;
 
-    private Integer quantity;
+private Integer quantity;
 
-    private BigDecimal lineAmount;
+private BigDecimal lineAmount;
+
 }

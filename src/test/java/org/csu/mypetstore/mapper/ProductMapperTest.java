@@ -17,59 +17,60 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest
 class ProductMapperTest {
 
-    private static final String ON_SALE = "ON_SALE";
-    private static final String DRAFT = "DRAFT";
+private static final String ON_SALE = "ON_SALE";
+private static final String DRAFT = "DRAFT";
 
-    @Autowired
-    private ProductMapper productMapper;
+@Autowired
+private ProductMapper productMapper;
 
-    @Test
-    void countsAllProducts() {
-        assertThat(productMapper.selectCount(null)).isEqualTo(60L);
-    }
+@Test
+void countsAllProducts() {
+    assertThat(productMapper.selectCount(null)).isEqualTo(60L);
+}
 
-    @Test
-    void countsByStatus() {
-        assertThat(productMapper.selectCount(
-                Wrappers.<Product>lambdaQuery().eq(Product::getStatus, ON_SALE))).isEqualTo(54L);
-        assertThat(productMapper.selectCount(
-                Wrappers.<Product>lambdaQuery().eq(Product::getStatus, DRAFT))).isEqualTo(6L);
-    }
+@Test
+void countsByStatus() {
+    assertThat(productMapper.selectCount(
+            Wrappers.<Product>lambdaQuery().eq(Product::getStatus, ON_SALE))).isEqualTo(54L);
+    assertThat(productMapper.selectCount(
+            Wrappers.<Product>lambdaQuery().eq(Product::getStatus, DRAFT))).isEqualTo(6L);
+}
 
-    @Test
-    void readsPriceWithoutLosingScale() {
-        Product leash = productMapper.selectOne(
-                Wrappers.<Product>lambdaQuery().eq(Product::getSku, "K9-LEASH-01"));
+@Test
+void readsPriceWithoutLosingScale() {
+    Product leash = productMapper.selectOne(
+            Wrappers.<Product>lambdaQuery().eq(Product::getSku, "K9-LEASH-01"));
+    
+    assertThat(leash).isNotNull();
+    assertThat(leash.getPrice()).isEqualByComparingTo(new BigDecimal("49.90"));
+    assertThat(leash.getCoverImage()).startsWith("images/");
+}
 
-        assertThat(leash).isNotNull();
-        assertThat(leash.getPrice()).isEqualByComparingTo(new BigDecimal("49.90"));
-        assertThat(leash.getCoverImage()).startsWith("images/");
-    }
+@Test
+void newArrivalsQueryReturnsThreeOnSaleProducts() {
+    List<Product> newest = productMapper.selectList(
+            Wrappers.<Product>lambdaQuery()
+                    .eq(Product::getStatus, ON_SALE)
+                    .orderByDesc(Product::getCreatedAt)
+                    .orderByDesc(Product::getId)
+                    .last("LIMIT 3"));
+    
+    assertThat(newest).hasSize(3);
+    assertThat(newest).allSatisfy(p -> assertThat(p.getStatus()).isEqualTo(ON_SALE));
+}
 
-    @Test
-    void newArrivalsQueryReturnsThreeOnSaleProducts() {
-        List<Product> newest = productMapper.selectList(
-                Wrappers.<Product>lambdaQuery()
-                        .eq(Product::getStatus, ON_SALE)
-                        .orderByDesc(Product::getCreatedAt)
-                        .orderByDesc(Product::getId)
-                        .last("LIMIT 3"));
+@Test
+void featuredQueryReturnsFourBySortOrder() {
+    List<Product> featured = productMapper.selectList(
+            Wrappers.<Product>lambdaQuery()
+                    .eq(Product::getStatus, ON_SALE)
+                    .orderByAsc(Product::getSortOrder)
+                    .orderByAsc(Product::getId)
+                    .last("LIMIT 4"));
+    
+    assertThat(featured).hasSize(4);
+    assertThat(featured).isSortedAccordingTo(
+            (a, b) -> a.getSortOrder().compareTo(b.getSortOrder()));
+}
 
-        assertThat(newest).hasSize(3);
-        assertThat(newest).allSatisfy(p -> assertThat(p.getStatus()).isEqualTo(ON_SALE));
-    }
-
-    @Test
-    void featuredQueryReturnsFourBySortOrder() {
-        List<Product> featured = productMapper.selectList(
-                Wrappers.<Product>lambdaQuery()
-                        .eq(Product::getStatus, ON_SALE)
-                        .orderByAsc(Product::getSortOrder)
-                        .orderByAsc(Product::getId)
-                        .last("LIMIT 4"));
-
-        assertThat(featured).hasSize(4);
-        assertThat(featured).isSortedAccordingTo(
-                (a, b) -> a.getSortOrder().compareTo(b.getSortOrder()));
-    }
 }

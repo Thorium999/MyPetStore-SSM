@@ -18,36 +18,37 @@ import java.time.LocalDateTime;
 @TableName("sales_order")
 public class SalesOrder {
 
-    @TableId(type = IdType.AUTO)
-    private Long id;
+@TableId(type = IdType.AUTO)
+private Long id;
 
-    private String orderNo;
+private String orderNo;
 
-    private Long userId;
+private Long userId;
 
-    private String status;
+private String status;
 
-    private BigDecimal totalAmount;
+private BigDecimal totalAmount;
 
-    private String receiverName;
+private String receiverName;
 
-    private String receiverPhone;
+private String receiverPhone;
 
-    private String receiverAddress;
+private String receiverAddress;
 
-    private LocalDateTime createdAt;
+private LocalDateTime createdAt;
 
-    private LocalDateTime updatedAt;
+private LocalDateTime updatedAt;
 
-    private String paymentMethod;
+private String paymentMethod;
 
-    private String paymentNo;
+private String paymentNo;
 
-    private LocalDateTime paidAt;
+private LocalDateTime paidAt;
 
-    private LocalDateTime cancelledAt;
+private LocalDateTime cancelledAt;
 
-    private LocalDateTime shippedAt;
+private LocalDateTime shippedAt;
 
-    private LocalDateTime completedAt;
+private LocalDateTime completedAt;
+
 }

@@ -41,7 +41,8 @@ public List<CategoryNavigation> getNavigation() {
     Map<Long, List<Category>> childrenByParent = all.stream()
                                                     .filter(category -> category.getParentId() != null)
                                                     .collect(Collectors.groupingBy(
-                                                            Category::getParentId, LinkedHashMap::new, Collectors.toList()));
+                                                            Category::getParentId, LinkedHashMap::new,
+                                                            Collectors.toList()));
     
     return all.stream()
               .filter(category -> category.getParentId() == null)

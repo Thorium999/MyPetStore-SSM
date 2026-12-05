@@ -72,14 +72,16 @@
 -->
 <div class="qty" th:fragment="qtyStepper(max, value, disabled, inputId)">
     <button class="qty__step" type="button" data-step="-1"
-            th:disabled="${disabled}" aria-label="减少数量">−</button>
+            th:disabled="${disabled}" aria-label="减少数量">−
+    </button>
     <input class="qty__input" type="number" name="quantity" step="1"
            inputmode="numeric" autocomplete="off"
            th:id="${inputId}"
            th:value="${value}" min="1" th:max="${max}"
            th:disabled="${disabled}" aria-label="购买数量"/>
     <button class="qty__step" type="button" data-step="1"
-            th:disabled="${disabled}" aria-label="增加数量">+</button>
+            th:disabled="${disabled}" aria-label="增加数量">+
+    </button>
 </div>
 
 </body>

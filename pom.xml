@@ -38,7 +38,9 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
-
+        <!-- 依赖安全：Mend 报告 tomcat-embed-core / tomcat-embed-websocket 11.0.27（Boot 4.2.0 管理的版本）
+             存在若干 CVE，全部标注 Insufficient Information、无修复版本可对齐；android-json、objenesis
+             只出现在测试作用域，不进入产物。详见 README「已知问题」。 -->
         <!-- MyBatis-Plus：Spring Boot 4 专用 starter，Spring Boot 3 用 -spring-boot3-starter -->
         <dependency>
             <groupId>com.baomidou</groupId>

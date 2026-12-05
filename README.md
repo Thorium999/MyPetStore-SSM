@@ -4,14 +4,14 @@
 
 ## 技术栈
 
-| 组件 | 版本 | 说明 |
-|---|---|---|
-| JDK | 编译目标 17（本机运行 JDK 25） | `pom.xml` 的 `java.version` |
-| Spring Boot | 4.2.0 | Web 层 starter 在 4.x 里叫 `spring-boot-starter-webmvc` |
-| MyBatis-Plus | 3.5.18 | `mybatis-plus-spring-boot4-starter` + `mybatis-plus-jsqlparser`（分页） |
-| 模板引擎 | Thymeleaf | 服务端渲染，不做前后端分离 |
-| 数据库 | MySQL 8.4 | 库名 `MyPetStore`，字符集 utf8mb4 |
-| 构建 | Maven Wrapper | 无需本机装 Maven，用 `mvnw` |
+| 组件         | 版本                           | 说明                                                                    |
+|--------------|--------------------------------|-------------------------------------------------------------------------|
+| JDK          | 编译目标 17（本机运行 JDK 25） | `pom.xml` 的 `java.version`                                             |
+| Spring Boot  | 4.2.0                          | Web 层 starter 在 4.x 里叫 `spring-boot-starter-webmvc`                 |
+| MyBatis-Plus | 3.5.18                         | `mybatis-plus-spring-boot4-starter` + `mybatis-plus-jsqlparser`（分页） |
+| 模板引擎     | Thymeleaf                      | 服务端渲染，不做前后端分离                                              |
+| 数据库       | MySQL 8.4                      | 库名 `MyPetStore`，字符集 utf8mb4                                       |
+| 构建         | Maven Wrapper                  | 无需本机装 Maven，用 `mvnw`                                             |
 
 ## 首次运行
 
@@ -39,11 +39,11 @@ src/main/resources/
 
 ## 教学账号（来自种子数据）
 
-| 用户名 | 密码 | 角色 | 状态 |
-|---|---|---|---|
+| 用户名      | 密码           | 角色     | 状态 |
+|-------------|----------------|----------|------|
 | alice / bob | `PetStore123!` | CUSTOMER | 启用 |
-| disabled | `PetStore123!` | CUSTOMER | 禁用 |
-| admin | `PetStore123!` | ADMIN | 启用 |
+| disabled    | `PetStore123!` | CUSTOMER | 禁用 |
+| admin       | `PetStore123!` | ADMIN    | 启用 |
 
 密码以 BCrypt 存储，校验用 `BCryptPasswordEncoder.matches()`。
 
@@ -69,3 +69,12 @@ src/main/resources/
 - 商品图片为程序生成的示例占位图（`static/images/`），未使用课程提供的原型素材；
   换真图时保持 `images/products/<SKU>/<n>.jpg` 等原路径即可，数据库无需改动。
 - 数据库只在首次导入和显式重置时初始化，日常启动不会建表或清库（`spring.sql.init.mode: never`）。
+
+## 已知问题
+
+- **依赖 CVE**：Mend 报告 `tomcat-embed-core` / `tomcat-embed-websocket` **11.0.27**（Spring Boot 4.2.0 管理的版本）
+  存在若干 CVE，全部标注 *Insufficient Information*，没有可对齐的修复版本；`android-json`、`objenesis`
+  只出现在**测试作用域**，不会进入产物。等 Boot 发布带新 Tomcat 的补丁版本时，升级 Boot 即可一并解决。
+- **Thymeleaf 模板的 IDE 提示**：`${csrfToken}`、`${cartCount}`、`${cart.lines}` 这类模型属性和片段参数
+  没有静态类型，IntelliJ 会报「无法解析 'xxx'」以及片段里生成 id 的「无效 ID 引用」。运行期正常
+  （`CsrfProtectionTest`、`ProductDetailPageTest` 等用例覆盖），属于 IDE 静态分析的局限，不要当错误改。

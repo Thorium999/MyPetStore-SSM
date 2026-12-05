@@ -76,42 +76,39 @@ public static String statusLabel(String status) {
 @Transactional
 public Long placeOrder(Long userId, Receiver receiver) {
     Receiver clean = cleanReceiver(receiver);
-
+    
     List<CartItem> cartItems = cartItemMapper.selectList(
             Wrappers.<CartItem>lambdaQuery()
                     .eq(CartItem::getUserId, userId)
                     .orderByAsc(CartItem::getId));
-    if (cartItems.isEmpty()) {
+    if (cartItems.isEmpty())
         throw new OrderException("购物车是空的，无法下单");
-    }
-
+    
     CartSnapshot snapshot = cartService.getCart(userId);
-    if (snapshot.hasBlockedLine()) {
+    if (snapshot.hasBlockedLine())
         throw new OrderException("购物车里有已下架、已售罄或超出库存的商品，请先处理");
-    }
-
+    
     BigDecimal total = BigDecimal.ZERO;
     List<SalesOrderItem> lines = new ArrayList<>(cartItems.size());
-
+    
     for (CartItem cartItem : cartItems) {
         Product product = productMapper.selectById(cartItem.getProductId());
-        if (product == null) {
+        if (product == null)
             throw new OrderException("购物车里有商品已被删除，请刷新后重试");
-        }
+        
         int quantity = cartItem.getQuantity();
-
+        
         int affected = productMapper.update(null, Wrappers.<Product>lambdaUpdate()
-                .setSql("stock = stock - " + quantity)
-                .eq(Product::getId, product.getId())
-                .eq(Product::getStatus, ProductService.STATUS_ON_SALE)
-                .ge(Product::getStock, quantity));
-        if (affected == 0) {
+                                                          .setSql("stock = stock - " + quantity)
+                                                          .eq(Product::getId, product.getId())
+                                                          .eq(Product::getStatus, ProductService.STATUS_ON_SALE)
+                                                          .ge(Product::getStock, quantity));
+        if (affected == 0)
             throw new OrderException("「" + product.getName() + "」库存不足，请调整数量后再下单");
-        }
-
+        
         BigDecimal lineAmount = product.getPrice().multiply(BigDecimal.valueOf(quantity));
         total = total.add(lineAmount);
-
+        
         SalesOrderItem line = new SalesOrderItem();
         line.setProductId(product.getId());
         line.setSkuSnapshot(product.getSku());
@@ -122,11 +119,10 @@ public Long placeOrder(Long userId, Receiver receiver) {
         line.setLineAmount(lineAmount);
         lines.add(line);
     }
-
-    if (total.compareTo(BigDecimal.ZERO) <= 0) {
+    
+    if (total.compareTo(BigDecimal.ZERO) <= 0)
         throw new OrderException("订单金额必须大于 0");
-    }
-
+    
     SalesOrder order = new SalesOrder();
     order.setOrderNo(nextOrderNo());
     order.setUserId(userId);
@@ -136,12 +132,12 @@ public Long placeOrder(Long userId, Receiver receiver) {
     order.setReceiverPhone(clean.phone());
     order.setReceiverAddress(clean.address());
     orderMapper.insert(order);
-
+    
     for (SalesOrderItem line : lines) {
         line.setOrderId(order.getId());
         orderItemMapper.insert(line);
     }
-
+    
     // 下单成功才清车；上面的异常会让这次删除也不会执行
     cartItemMapper.delete(Wrappers.<CartItem>lambdaQuery().eq(CartItem::getUserId, userId));
     return order.getId();
@@ -154,22 +150,21 @@ public Long placeOrder(Long userId, Receiver receiver) {
 @Transactional
 public OrderAction pay(Long userId, Long orderId) {
     SalesOrder order = findOwnOrder(userId, orderId).orElse(null);
-    if (order == null) {
+    if (order == null)
         return OrderAction.fail("订单不存在");
-    }
-
+    
     int affected = orderMapper.update(null, Wrappers.<SalesOrder>lambdaUpdate()
-            .set(SalesOrder::getStatus, STATUS_PAID)
-            .set(SalesOrder::getPaymentMethod, "MOCK")
-            .set(SalesOrder::getPaymentNo, nextPaymentNo())
-            .set(SalesOrder::getPaidAt, LocalDateTime.now())
-            .eq(SalesOrder::getId, orderId)
-            .eq(SalesOrder::getUserId, userId)
-            .eq(SalesOrder::getStatus, STATUS_PENDING_PAYMENT));
-
-    if (affected == 0) {
+                                                    .set(SalesOrder::getStatus, STATUS_PAID)
+                                                    .set(SalesOrder::getPaymentMethod, "MOCK")
+                                                    .set(SalesOrder::getPaymentNo, nextPaymentNo())
+                                                    .set(SalesOrder::getPaidAt, LocalDateTime.now())
+                                                    .eq(SalesOrder::getId, orderId)
+                                                    .eq(SalesOrder::getUserId, userId)
+                                                    .eq(SalesOrder::getStatus, STATUS_PENDING_PAYMENT));
+    
+    if (affected == 0)
         return OrderAction.fail(describeNotPayable(order.getStatus()));
-    }
+    
     return OrderAction.ok("支付成功，订单已付款");
 }
 
@@ -180,25 +175,23 @@ public OrderAction pay(Long userId, Long orderId) {
 @Transactional
 public OrderAction cancel(Long userId, Long orderId) {
     SalesOrder order = findOwnOrder(userId, orderId).orElse(null);
-    if (order == null) {
+    if (order == null)
         return OrderAction.fail("订单不存在");
-    }
-
+    
     int affected = orderMapper.update(null, Wrappers.<SalesOrder>lambdaUpdate()
-            .set(SalesOrder::getStatus, STATUS_CANCELLED)
-            .set(SalesOrder::getCancelledAt, LocalDateTime.now())
-            .eq(SalesOrder::getId, orderId)
-            .eq(SalesOrder::getUserId, userId)
-            .eq(SalesOrder::getStatus, STATUS_PENDING_PAYMENT));
-
-    if (affected == 0) {
+                                                    .set(SalesOrder::getStatus, STATUS_CANCELLED)
+                                                    .set(SalesOrder::getCancelledAt, LocalDateTime.now())
+                                                    .eq(SalesOrder::getId, orderId)
+                                                    .eq(SalesOrder::getUserId, userId)
+                                                    .eq(SalesOrder::getStatus, STATUS_PENDING_PAYMENT));
+    
+    if (affected == 0)
         return OrderAction.fail(describeNotCancellable(order.getStatus()));
-    }
-
+    
     for (SalesOrderItem item : findOrderItems(orderId)) {
         productMapper.update(null, Wrappers.<Product>lambdaUpdate()
-                .setSql("stock = stock + " + item.getQuantity())
-                .eq(Product::getId, item.getProductId()));
+                                           .setSql("stock = stock + " + item.getQuantity())
+                                           .eq(Product::getId, item.getProductId()));
     }
     return OrderAction.ok("订单已取消，库存已退回");
 }
@@ -208,10 +201,10 @@ public List<OrderSummary> listOrders(Long userId) {
                                           .eq(SalesOrder::getUserId, userId)
                                           .orderByDesc(SalesOrder::getCreatedAt)
                                           .orderByDesc(SalesOrder::getId))
-                       .stream()
-                       .map(order -> new OrderSummary(order.getId(), order.getOrderNo(), order.getStatus(),
-                               statusLabel(order.getStatus()), order.getTotalAmount(), order.getCreatedAt()))
-                       .toList();
+                      .stream()
+                      .map(order -> new OrderSummary(order.getId(), order.getOrderNo(), order.getStatus(),
+                                                     statusLabel(order.getStatus()), order.getTotalAmount(), order.getCreatedAt()))
+                      .toList();
 }
 
 private String describeNotPayable(String status) {
@@ -236,11 +229,13 @@ private String nextPaymentNo() {
     return "PAY" + stamp + suffix;
 }
 
-/** 只能看自己的订单：user_id 一起作为查询条件，查不到就当作不存在。 */
+/**
+ * 只能看自己的订单：user_id 一起作为查询条件，查不到就当作不存在。
+ */
 public Optional<SalesOrder> findOwnOrder(Long userId, Long orderId) {
     return Optional.ofNullable(orderMapper.selectOne(Wrappers.<SalesOrder>lambdaQuery()
-                                                            .eq(SalesOrder::getId, orderId)
-                                                            .eq(SalesOrder::getUserId, userId)));
+                                                             .eq(SalesOrder::getId, orderId)
+                                                             .eq(SalesOrder::getUserId, userId)));
 }
 
 public List<SalesOrderItem> findOrderItems(Long orderId) {
@@ -250,22 +245,20 @@ public List<SalesOrderItem> findOrderItems(Long orderId) {
 }
 
 private Receiver cleanReceiver(Receiver receiver) {
-    if (receiver == null) {
+    if (receiver == null)
         throw new OrderException("请填写收货信息");
-    }
+    
     String name = trim(receiver.name());
     String phone = trim(receiver.phone());
     String address = trim(receiver.address());
-
-    if (name.isEmpty() || name.length() > NAME_MAX) {
+    
+    if (name.isEmpty() || name.length() > NAME_MAX)
         throw new OrderException("收货人姓名不能为空，且不超过 " + NAME_MAX + " 字");
-    }
-    if (phone.isEmpty() || phone.length() > PHONE_MAX) {
+    if (phone.isEmpty() || phone.length() > PHONE_MAX)
         throw new OrderException("联系电话不能为空，且不超过 " + PHONE_MAX + " 位");
-    }
-    if (address.isEmpty() || address.length() > ADDRESS_MAX) {
+    if (address.isEmpty() || address.length() > ADDRESS_MAX)
         throw new OrderException("收货地址不能为空，且不超过 " + ADDRESS_MAX + " 字");
-    }
+    
     return new Receiver(name, phone, address);
 }
 

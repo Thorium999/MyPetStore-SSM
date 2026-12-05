@@ -7,27 +7,27 @@
  */
 (function () {
     document.querySelectorAll('.qty').forEach(function (box) {
-        var input = box.querySelector('.qty__input');
+        const input = box.querySelector('.qty__input');
         if (!input) {
             return;
         }
 
-        var min = Number(input.min) || 1;
-        var max = Number(input.max) || min;
-        var form = input.form;
-        var autoSubmit = !!form && form.hasAttribute('data-autosubmit');
+        const min = Number(input.min) || 1;
+        const max = Number(input.max) || min;
+        const form = input.form;
+        const autoSubmit = !!form && form.hasAttribute('data-autosubmit');
 
-        var current = function () {
-            var value = Math.trunc(Number(input.value));
+        const current = function () {
+            const value = Math.trunc(Number(input.value));
             return isNaN(value) ? min : value;
         };
-        var clamp = function (value) {
+        const clamp = function (value) {
             return Math.min(Math.max(value, min), max);
         };
 
-        var commit = function (value) {
-            var next = clamp(value);
-            var changed = String(next) !== input.value;
+        const commit = function (value) {
+            const next = clamp(value);
+            const changed = String(next) !== input.value;
             input.value = next;
             if (changed && autoSubmit) {
                 if (form.requestSubmit) {

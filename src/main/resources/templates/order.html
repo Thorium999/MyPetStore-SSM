@@ -24,7 +24,6 @@
 
         <p class="notice" th:if="${notice}" th:text="${notice}">订单已创建</p>
         <p class="alert" th:if="${error}" th:text="${error}">操作未完成</p>
-
         <div class="content__head">
             <h1>
                 <span th:text="${order.orderNo}">ORD...</span>

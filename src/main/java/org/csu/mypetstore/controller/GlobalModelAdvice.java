@@ -17,27 +17,30 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 @ControllerAdvice
 public class GlobalModelAdvice {
 
-    private final CartService cartService;
+private final CartService cartService;
 
-    public GlobalModelAdvice(CartService cartService) {
-        this.cartService = cartService;
-    }
+public GlobalModelAdvice(CartService cartService) {
+    this.cartService = cartService;
+}
 
-    @ModelAttribute("currentPath")
-    public String currentPath(HttpServletRequest request) {
-        String query = request.getQueryString();
-        return query == null ? request.getRequestURI() : request.getRequestURI() + "?" + query;
-    }
+@ModelAttribute("currentPath")
+public String currentPath(HttpServletRequest request) {
+    String query = request.getQueryString();
+    return query == null ? request.getRequestURI() : request.getRequestURI() + "?" + query;
+}
 
-    @ModelAttribute("cartCount")
-    public int cartCount(HttpSession session) {
-        LoginUser user = LoginSession.get(session);
-        return user == null ? 0 : cartService.countItems(user.id());
-    }
+@ModelAttribute("cartCount")
+public int cartCount(HttpSession session) {
+    LoginUser user = LoginSession.get(session);
+    return user == null ? 0 : cartService.countItems(user.id());
+}
 
-    /** 所有 POST 表单都要带上它；没有就当场生成并放进 Session。 */
-    @ModelAttribute("csrfToken")
-    public String csrfToken(HttpSession session) {
-        return CsrfToken.current(session);
-    }
+/**
+ * 所有 POST 表单都要带上它；没有就当场生成并放进 Session。
+ */
+@ModelAttribute("csrfToken")
+public String csrfToken(HttpSession session) {
+    return CsrfToken.current(session);
+}
+
 }

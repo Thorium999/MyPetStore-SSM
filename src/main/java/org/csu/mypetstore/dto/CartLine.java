@@ -18,7 +18,8 @@ public record CartLine(Long itemId,
                        BigDecimal subtotal,
                        String issue) {
 
-    public boolean purchasable() {
-        return issue.isEmpty();
-    }
+public boolean purchasable() {
+    return issue.isEmpty();
+}
+
 }

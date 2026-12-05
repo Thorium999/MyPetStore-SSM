@@ -1,7 +1,7 @@
 package org.csu.mypetstore.config;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -22,9 +22,8 @@ import java.sql.Connection;
  */
 @Component
 @ConditionalOnProperty(name = "app.reset-db", havingValue = "true")
+@Slf4j
 public class DemoDataResetRunner implements ApplicationRunner {
-
-    private static final Logger log = LoggerFactory.getLogger(DemoDataResetRunner.class);
 
     private static final String RESET_SCRIPT = "database/00-reset-demo.sql";
     private static final String DEMO_SCRIPT = "database/02-schema-with-demo.sql";
@@ -36,7 +35,7 @@ public class DemoDataResetRunner implements ApplicationRunner {
     }
 
     @Override
-    public void run(ApplicationArguments args) throws Exception {
+    public void run(@NonNull ApplicationArguments args) throws Exception {
         try (Connection connection = dataSource.getConnection()) {
             runScript(connection, RESET_SCRIPT);
             runScript(connection, DEMO_SCRIPT);

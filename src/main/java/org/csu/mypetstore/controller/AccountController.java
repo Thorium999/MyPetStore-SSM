@@ -45,7 +45,7 @@ public String signonPage(@RequestParam(required = false) String returnUrl,
                          Model model) {
     if (LoginSession.isLoggedIn(session))
         return "redirect:" + HOME;
-
+    
     // 把"从哪来"带进表单，登录成功后才能真正回到原页面
     model.addAttribute("returnUrl", normalizeReturnUrl(returnUrl));
     return LOGIN_VIEW;
@@ -61,15 +61,16 @@ public String signon(@RequestParam String username,
     LoginResult result = accountService.authenticate(username, password);
     if (result.isOk()) {
         LoginSession.set(session, result.user());
-
+        
         // 登录前点过"加入购物车"：用 Session 里记的意图补执行，直接把用户送到购物车
         PendingCartAdd pending = PendingCartAdd.take(session);
         if (pending != null) {
             redirect.addFlashAttribute("notice",
-                    cartService.addItem(result.user().id(), pending.productId(), pending.quantity()));
+                                       cartService.addItem(result.user().id(),
+                                                           pending.productId(), pending.quantity()));
             return "redirect:/cart";
         }
-
+        
         // 回跳地址只可能是站内路径：safeReturnUrl 把绝对地址、//host、/\host 全部替换成 /main
         // （Security 检查会把这个变量当"用户可控"，属于误报；三种攻击写法见 AccountControllerTest.refusesOffsiteReturnUrl）
         String target = safeReturnUrl(returnUrl);
@@ -101,22 +102,21 @@ private String safeReturnUrl(String returnUrl) {
     return isAllowedPage(returnUrl) ? returnUrl.trim() : HOME;
 }
 
-/** 登录页回填用：不合规的直接丢掉，别让它进隐藏域。 */
+/**
+ * 登录页回填用：不合规的直接丢掉，别让它进隐藏域。
+ */
 private String normalizeReturnUrl(String returnUrl) {
     return isAllowedPage(returnUrl) ? returnUrl.trim() : null;
 }
 
 private boolean isAllowedPage(String url) {
-    if (url == null) {
+    if (url == null)
         return false;
-    }
     String value = url.trim();
-    if (!value.startsWith("/") || value.startsWith("//") || value.contains("\\")) {
+    if (!value.startsWith("/") || value.startsWith("//") || value.contains("\\"))
         return false;
-    }
-    return RETURN_PAGES.stream().anyMatch(page -> value.equals(page)
-                                                  || value.startsWith(page + "?")
-                                                  || value.startsWith(page + "/"));
+    return RETURN_PAGES.stream().anyMatch(page -> value.equals(page) ||
+                                                  value.startsWith(page + "?") || value.startsWith(page + "/"));
 }
 
 }

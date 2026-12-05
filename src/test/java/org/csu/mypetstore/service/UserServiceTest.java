@@ -17,32 +17,33 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
 
-    @Mock
-    private UserMapper userMapper;
+@Mock
+private UserMapper userMapper;
 
-    @InjectMocks
-    private UserService userService;
+@InjectMocks
+private UserService userService;
 
-    @Test
-    void findsUserByUsername() {
-        User alice = new User();
-        alice.setId(1L);
-        alice.setUsername("alice");
-        alice.setDisplayName("林同学");
-        alice.setRole("CUSTOMER");
-        alice.setStatus("ENABLED");
-        when(userMapper.selectOne(any())).thenReturn(alice);
+@Test
+void findsUserByUsername() {
+    User alice = new User();
+    alice.setId(1L);
+    alice.setUsername("alice");
+    alice.setDisplayName("林同学");
+    alice.setRole("CUSTOMER");
+    alice.setStatus("ENABLED");
+    when(userMapper.selectOne(any())).thenReturn(alice);
+    
+    Optional<User> found = userService.findByUsername("alice");
+    
+    assertThat(found).isPresent();
+    assertThat(found.get().getDisplayName()).isEqualTo("林同学");
+}
 
-        Optional<User> found = userService.findByUsername("alice");
+@Test
+void returnsEmptyWhenUserMissing() {
+    when(userMapper.selectOne(any())).thenReturn(null);
+    
+    assertThat(userService.findByUsername("nobody")).isEmpty();
+}
 
-        assertThat(found).isPresent();
-        assertThat(found.get().getDisplayName()).isEqualTo("林同学");
-    }
-
-    @Test
-    void returnsEmptyWhenUserMissing() {
-        when(userMapper.selectOne(any())).thenReturn(null);
-
-        assertThat(userService.findByUsername("nobody")).isEmpty();
-    }
 }

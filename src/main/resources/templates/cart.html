@@ -25,7 +25,6 @@
 
         <p class="notice" th:if="${notice}" th:text="${notice}">已加入购物车</p>
         <p class="alert" th:if="${error}" th:text="${error}">请先处理标出的条目</p>
-
         <div class="empty" th:if="${cart.isEmpty()}">
             购物车还是空的，<a th:href="@{/category}">去挑点东西</a>
         </div>

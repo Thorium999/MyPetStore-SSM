@@ -9,11 +9,12 @@ import java.util.List;
  */
 public record CartSnapshot(List<CartLine> lines, int itemCount, BigDecimal totalAmount) {
 
-    public boolean isEmpty() {
-        return lines.isEmpty();
-    }
+public boolean isEmpty() {
+    return lines.isEmpty();
+}
 
-    public boolean hasBlockedLine() {
-        return lines.stream().anyMatch(line -> !line.purchasable());
-    }
+public boolean hasBlockedLine() {
+    return lines.stream().anyMatch(line -> !line.purchasable());
+}
+
 }

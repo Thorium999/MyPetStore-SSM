@@ -20,7 +20,6 @@
         </div>
 
         <p class="notice" th:if="${notice}" th:text="${notice}">订单已创建</p>
-
         <div class="empty" th:if="${#lists.isEmpty(orders)}">
             还没有订单，<a th:href="@{/category}">去挑点东西</a>
         </div>

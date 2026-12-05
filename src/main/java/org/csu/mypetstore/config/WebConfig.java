@@ -12,20 +12,20 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
-    private final CsrfInterceptor csrfInterceptor;
-    private final LoginInterceptor loginInterceptor;
+private final CsrfInterceptor csrfInterceptor;
+private final LoginInterceptor loginInterceptor;
 
-    public WebConfig(CsrfInterceptor csrfInterceptor, LoginInterceptor loginInterceptor) {
-        this.csrfInterceptor = csrfInterceptor;
-        this.loginInterceptor = loginInterceptor;
-    }
+public WebConfig(CsrfInterceptor csrfInterceptor, LoginInterceptor loginInterceptor) {
+    this.csrfInterceptor = csrfInterceptor;
+    this.loginInterceptor = loginInterceptor;
+}
 
-    @Override
-    public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(csrfInterceptor)
-                .addPathPatterns("/**");
+@Override
+public void addInterceptors(InterceptorRegistry registry) {
+    registry.addInterceptor(csrfInterceptor).addPathPatterns("/**");
+    
+    registry.addInterceptor(loginInterceptor)
+            .addPathPatterns("/cart", "/cart/**", "/checkout", "/orders", "/orders/**");
+}
 
-        registry.addInterceptor(loginInterceptor)
-                .addPathPatterns("/cart", "/cart/**", "/checkout", "/orders", "/orders/**");
-    }
 }

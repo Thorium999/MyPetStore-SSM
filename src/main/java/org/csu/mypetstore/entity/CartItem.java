@@ -17,19 +17,22 @@ import java.time.LocalDateTime;
 @TableName("cart_item")
 public class CartItem {
 
-    @TableId(type = IdType.AUTO)
-    private Long id;
+@TableId(type = IdType.AUTO)
+private Long id;
 
-    private Long userId;
+private Long userId;
 
-    private Long productId;
+private Long productId;
 
-    /** 数据库有 CHECK 约束：1—99 */
-    private Integer quantity;
+/**
+ * 数据库有 CHECK 约束：1—99
+ */
+private Integer quantity;
 
-    private Long version;
+private Long version;
 
-    private LocalDateTime createdAt;
+private LocalDateTime createdAt;
 
-    private LocalDateTime updatedAt;
+private LocalDateTime updatedAt;
+
 }
