@@ -170,7 +170,7 @@ void statusLabelsAreHumanReadable() {
 void paysPendingOrder() {
     Long orderId = placeSingleItemOrder();
     
-    OrderAction action = orderService.pay(ALICE, orderId);
+    OrderAction action = orderService.pay(ALICE, orderId, true);
     
     assertThat(action.success()).isTrue();
     SalesOrder paid = orderMapper.selectById(orderId);
@@ -184,9 +184,9 @@ void paysPendingOrder() {
 @Test
 void cannotPayTwice() {
     Long orderId = placeSingleItemOrder();
-    orderService.pay(ALICE, orderId);
+    orderService.pay(ALICE, orderId, true);
     
-    OrderAction second = orderService.pay(ALICE, orderId);
+    OrderAction second = orderService.pay(ALICE, orderId, true);
     
     assertThat(second.success()).isFalse();
     assertThat(second.message()).contains("已支付");
@@ -212,7 +212,7 @@ void cancelRestoresStock() {
 @Test
 void cannotCancelPaidOrder() {
     Long orderId = placeSingleItemOrder();
-    orderService.pay(ALICE, orderId);
+    orderService.pay(ALICE, orderId, true);
     
     OrderAction action = orderService.cancel(ALICE, orderId);
     
@@ -226,7 +226,7 @@ void cannotPayCancelledOrder() {
     Long orderId = placeSingleItemOrder();
     orderService.cancel(ALICE, orderId);
     
-    OrderAction action = orderService.pay(ALICE, orderId);
+    OrderAction action = orderService.pay(ALICE, orderId, true);
     
     assertThat(action.success()).isFalse();
     assertThat(action.message()).contains("已取消");
@@ -236,7 +236,7 @@ void cannotPayCancelledOrder() {
 void cannotActOnSomeoneElsesOrder() {
     Long orderId = placeSingleItemOrder();
     
-    assertThat(orderService.pay(BOB, orderId).message()).isEqualTo("订单不存在");
+    assertThat(orderService.pay(BOB, orderId, true).message()).isEqualTo("订单不存在");
     assertThat(orderService.cancel(BOB, orderId).message()).isEqualTo("订单不存在");
     assertThat(orderMapper.selectById(orderId).getStatus()).isEqualTo(OrderService.STATUS_PENDING_PAYMENT);
 }

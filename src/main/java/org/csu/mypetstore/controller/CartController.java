@@ -48,21 +48,22 @@ public String add(@RequestParam Long productId,
 @PostMapping("/cart/{itemId}/quantity")
 public String updateQuantity(@PathVariable Long itemId,
                              @RequestParam(required = false) Integer quantity,
+                             @RequestParam(required = false) Long version,
                              HttpSession session,
                              RedirectAttributes redirect) {
     LoginUser user = LoginSession.get(session);
     redirect.addFlashAttribute("notice",
-                               cartService.updateQuantity(user.id(), itemId, safeQuantity(quantity)));
+                               cartService.updateQuantity(user.id(), itemId, safeQuantity(quantity), version));
     return CART_URL;
 }
 
 @PostMapping("/cart/{itemId}/delete")
 public String remove(@PathVariable Long itemId,
+                     @RequestParam(required = false) Long version,
                      HttpSession session,
                      RedirectAttributes redirect) {
     LoginUser user = LoginSession.get(session);
-    boolean removed = cartService.removeItem(user.id(), itemId);
-    redirect.addFlashAttribute("notice", removed ? "已移出购物车" : "该条目已不存在");
+    redirect.addFlashAttribute("notice", cartService.removeItem(user.id(), itemId, version));
     return CART_URL;
 }
 

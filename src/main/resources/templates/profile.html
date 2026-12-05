@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>个人资料 | MyPetStore</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<!-- P1 个人资料：只能改显示名、邮箱、电话；用户名/角色/状态只读展示 -->
+<body>
+
+<div th:replace="~{fragments/layout :: siteHeader}"></div>
+
+<main class="page">
+    <div class="wrap">
+
+        <div class="content__head">
+            <h1>个人资料</h1>
+            <a class="linkish" th:href="@{/password}">修改密码</a>
+        </div>
+
+        <p class="notice" th:if="${notice}" th:text="${notice}">资料已保存</p>
+        <p class="alert" th:if="${error}" th:text="${error}">保存失败</p>
+
+        <form class="checkout__form" method="post" th:action="@{/profile}">
+            <input type="hidden" name="_csrf" th:value="${csrfToken}"/>
+
+            <label class="field">
+                <span>用户名</span>
+                <input type="text" th:value="${user.username}" disabled/>
+            </label>
+
+            <label class="field">
+                <span>显示名</span>
+                <input type="text" name="displayName" required maxlength="50"
+                       th:value="${displayName} ?: ${user.displayName}"/>
+            </label>
+
+            <label class="field">
+                <span>邮箱</span>
+                <input type="email" name="email" maxlength="100"
+                       th:value="${email} ?: ${user.email}"/>
+            </label>
+
+            <label class="field">
+                <span>电话</span>
+                <input type="text" name="phone" maxlength="30"
+                       th:value="${phone} ?: ${user.phone}"/>
+            </label>
+
+            <button class="btn" type="submit">保存资料</button>
+            <p class="hint">用户名、角色和账号状态由管理员维护，不能在这里修改。</p>
+        </form>
+
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: siteFooter}"></div>
+
+</body>
+</html>

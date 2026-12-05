@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>模拟支付 | MyPetStore</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<!-- 教学模拟支付。Model：order（本人待付款订单） -->
+<body>
+
+<div th:replace="~{fragments/layout :: siteHeader}"></div>
+
+<main class="page">
+    <div class="wrap">
+
+        <nav class="breadcrumb">
+            <a th:href="@{/orders}">我的订单</a>
+            <span>/</span>
+            <a th:href="@{/orders/{id}(id=${order.id})}" th:text="${order.orderNo}">ORD...</a>
+            <span>/</span>
+            <span>模拟支付</span>
+        </nav>
+
+        <p class="alert" th:if="${error}" th:text="${error}">支付未完成</p>
+
+        <div class="pay">
+            <h1 class="pay__title">教学模拟支付</h1>
+            <p class="hint">仅演示支付流程，不涉及真实资金，也不会跳转任何支付渠道。</p>
+
+            <dl class="pay__info">
+                <dt>订单号</dt>
+                <dd th:text="${order.orderNo}">ORD...</dd>
+                <dt>应付金额</dt>
+                <dd class="price price--lg">
+                    <small>¥</small><span
+                        th:text="${#numbers.formatDecimal(order.totalAmount, 1, 2)}">0.00</span>
+                </dd>
+            </dl>
+
+            <div class="pay__actions">
+                <form method="post" th:action="@{/orders/{id}/pay(id=${order.id})}">
+                    <input type="hidden" name="_csrf" th:value="${csrfToken}"/>
+                    <input type="hidden" name="result" value="success"/>
+                    <button class="btn" type="submit">模拟支付成功</button>
+                </form>
+
+                <form method="post" th:action="@{/orders/{id}/pay(id=${order.id})}">
+                    <input type="hidden" name="_csrf" th:value="${csrfToken}"/>
+                    <input type="hidden" name="result" value="fail"/>
+                    <button class="btn btn--ghost" type="submit">模拟支付失败</button>
+                </form>
+
+                <a class="linkish" th:href="@{/orders/{id}(id=${order.id})}">返回订单详情</a>
+            </div>
+
+            <p class="hint">支付失败不会改变订单状态，也不会动库存，可以重试或取消订单。</p>
+        </div>
+
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: siteFooter}"></div>
+
+</body>
+</html>

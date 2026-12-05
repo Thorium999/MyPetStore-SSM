@@ -78,7 +78,8 @@
                 </div>
             </div>
             <div class="order-block__total">
-                <span class="hint">订单金额</span>
+                <span class="hint"
+                      th:text="${order.status == 'PENDING_PAYMENT'} ? '应付金额' : '已模拟支付'">订单金额</span>
                 <span class="price price--lg">
                     <small>¥</small><span
                         th:text="${#numbers.formatDecimal(order.totalAmount, 1, 2)}">0.00</span>
@@ -87,10 +88,7 @@
         </section>
 
         <div class="order-actions" th:if="${order.status == 'PENDING_PAYMENT'}">
-            <form method="post" th:action="@{/orders/{id}/pay(id=${order.id})}">
-                <input type="hidden" name="_csrf" th:value="${csrfToken}"/>
-                <button class="btn" type="submit">模拟支付</button>
-            </form>
+            <a class="btn" th:href="@{/orders/{id}/payment(id=${order.id})}">去模拟支付</a>
             <form method="post" th:action="@{/orders/{id}/cancel(id=${order.id})}"
                   onsubmit="return confirm('取消后库存会退回，确定取消这单吗？');">
                 <input type="hidden" name="_csrf" th:value="${csrfToken}"/>
@@ -99,12 +97,27 @@
         </div>
 
         <p class="hint" th:if="${order.status == 'PAID'}">已支付，等待发货。</p>
-        <p class="hint" th:if="${order.status == 'SHIPPED'}">已发货，请注意查收。</p>
+        <div class="order-actions" th:if="${order.status == 'SHIPPED'}">
+            <form method="post" th:action="@{/orders/{id}/confirm(id=${order.id})}"
+                  onsubmit="return confirm('确认已收到这笔订单的商品吗？');">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}"/>
+                <button class="btn" type="submit">确认收货</button>
+            </form>
+        </div>
+        <p class="hint" th:if="${order.status == 'SHIPPED'}">已发货，收到商品后可确认收货。</p>
         <p class="hint" th:if="${order.status == 'COMPLETED'}">订单已完成。</p>
         <p class="hint" th:if="${order.status == 'CANCELLED'}">订单已取消，库存已退回。</p>
 
         <p class="hint" th:if="${order.paymentNo != null}"
-           th:text="'支付单号 ' + ${order.paymentNo} + '（模拟支付）'">支付单号</p>
+           th:text="'支付单号 ' + ${order.paymentNo} + '（教学模拟支付）'">支付单号</p>
+        <p class="hint" th:if="${order.paidAt != null}"
+           th:text="'支付时间 ' + ${#temporals.format(order.paidAt, 'yyyy-MM-dd HH:mm')}">支付时间</p>
+        <p class="hint" th:if="${order.cancelledAt != null}"
+           th:text="'取消时间 ' + ${#temporals.format(order.cancelledAt, 'yyyy-MM-dd HH:mm')}">取消时间</p>
+        <p class="hint" th:if="${order.shippedAt != null}"
+           th:text="'发货时间 ' + ${#temporals.format(order.shippedAt, 'yyyy-MM-dd HH:mm')}">发货时间</p>
+        <p class="hint" th:if="${order.completedAt != null}"
+           th:text="'完成时间 ' + ${#temporals.format(order.completedAt, 'yyyy-MM-dd HH:mm')}">完成时间</p>
 
     </div>
 </main>

@@ -1219,6 +1219,106 @@ img {
     margin: 0;
 }
 
+.empty__actions {
+    display: inline-flex;
+    gap: 14px;
+    margin-left: 12px;
+}
+
+/* 状态筛选标签 */
+.tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 16px;
+}
+
+.tabs a {
+    padding: 7px 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.tabs a:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.tabs a.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+
+.orders-search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 16px;
+}
+
+.orders-search input[type="search"] {
+    width: 260px;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    font: inherit;
+    color: var(--ink);
+}
+
+/* 模拟支付 */
+.pay {
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 28px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.pay__title {
+    margin: 0 0 8px;
+    font-size: 20px;
+}
+
+.pay__info {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 10px 18px;
+    margin: 20px 0;
+    font-size: 14px;
+}
+
+.pay__info dt {
+    color: var(--muted);
+}
+
+.pay__info dd {
+    margin: 0;
+}
+
+.pay__info .price--lg {
+    margin: 0;
+    font-size: 24px;
+}
+
+.pay__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0 12px;
+}
+
+.pay__actions form {
+    margin: 0;
+}
+
 /* ---------- 页脚 ---------- */
 
 .app-footer {

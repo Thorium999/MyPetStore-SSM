@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>请求参数有误（400） | MyPetStore</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+
+<div th:replace="~{fragments/layout :: siteHeader}"></div>
+
+<main class="page">
+    <div class="wrap">
+        <div class="auth">
+            <h1>请求参数有误（400）</h1>
+            <p class="auth__lead">参数格式不正确、取值超出允许范围，或缺少必填参数。</p>
+            <p class="auth__lead">返回后可以继续浏览或重新操作。</p>
+            <a class="btn" th:href="@{/main}">回到首页</a>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: siteFooter}"></div>
+
+</body>
+</html>

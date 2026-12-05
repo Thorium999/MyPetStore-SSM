@@ -2,6 +2,7 @@ package org.csu.mypetstore.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.csu.mypetstore.dto.CartLine;
+import org.csu.mypetstore.dto.CheckoutDraft;
 import org.csu.mypetstore.dto.CartSnapshot;
 import org.csu.mypetstore.entity.CartItem;
 import org.csu.mypetstore.entity.Product;
@@ -10,6 +11,7 @@ import org.csu.mypetstore.mapper.ProductMapper;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +26,9 @@ public class CartService {
  */
 public static final int MIN_QUANTITY = 1;
 public static final int MAX_QUANTITY = ProductService.MAX_QUANTITY;
+
+/** 同一购物车最多 20 种 SKU（PRD 6.8） */
+public static final int MAX_DISTINCT_SKUS = 20;
 
 private final CartItemMapper cartItemMapper;
 private final ProductMapper productMapper;
@@ -74,7 +79,8 @@ public CartSnapshot getCart(Long userId) {
                                product == null ? "（商品已删除）" : product.getName(),
                                product == null ? "" : product.getSku(),
                                product == null ? "" : product.getCoverImage(),
-                               price, quantity, stock, onSale, subtotal, issue));
+                               price, quantity, item.getVersion() == null ? 0L : item.getVersion(),
+                               stock, onSale, subtotal, issue));
         
         itemCount += quantity;
         if (issue.isEmpty())
@@ -104,6 +110,11 @@ public String addItem(Long userId, Long productId, int quantity) {
                     .eq(CartItem::getProductId, productId));
     
     if (existing == null) {
+        long kinds = cartItemMapper.selectCount(
+                Wrappers.<CartItem>lambdaQuery().eq(CartItem::getUserId, userId));
+        if (kinds >= MAX_DISTINCT_SKUS)
+            return "购物车最多放 " + MAX_DISTINCT_SKUS + " 种商品，请先移除一些";
+
         CartItem item = new CartItem();
         item.setUserId(userId);
         item.setProductId(productId);
@@ -118,14 +129,16 @@ public String addItem(Long userId, Long productId, int quantity) {
         return "已达到可购上限（" + limit + " 件）";
     
     existing.setQuantity(merged);
+    existing.setVersion(existing.getVersion() == null ? 1L : existing.getVersion() + 1);
     cartItemMapper.updateById(existing);
     return "已加入购物车，现有 " + merged + " 件";
 }
 
 /**
- * 改数量：越界自动夹到 1—min(库存, 99)，并如实告诉用户。
+ * 改数量：按「用户 + 条目 + 旧版本」条件更新，旧页面提交不会覆盖别人刚改的数字。
+ * 数量越界自动夹到 1—min(库存, 99)，并如实告诉用户原因。
  */
-public String updateQuantity(Long userId, Long itemId, int quantity) {
+public String updateQuantity(Long userId, Long itemId, int quantity, Long expectedVersion) {
     CartItem item = findOwnedItem(userId, itemId);
     if (item == null)
         return "购物车条目不存在";
@@ -137,8 +150,17 @@ public String updateQuantity(Long userId, Long itemId, int quantity) {
     
     int limit = Math.min(stock, MAX_QUANTITY);
     int applied = clamp(quantity, limit);
-    item.setQuantity(applied);
-    cartItemMapper.updateById(item);
+    
+    var update = Wrappers.<CartItem>lambdaUpdate()
+                         .set(CartItem::getQuantity, applied)
+                         .setSql("version = version + 1")
+                         .eq(CartItem::getId, itemId)
+                         .eq(CartItem::getUserId, userId);
+    if (expectedVersion != null)
+        update.eq(CartItem::getVersion, expectedVersion);
+    
+    if (cartItemMapper.update(null, update) == 0)
+        return "该条目已在其他页面被修改，请刷新后按最新数量重试";
     
     if (applied == quantity)
         return "数量已更新";
@@ -150,12 +172,67 @@ public String updateQuantity(Long userId, Long itemId, int quantity) {
 }
 
 /**
- * 删除一行。只有本人能删（user_id 一起作为条件）。
+ * 删除一行：同样按旧版本校验。返回给用户看的提示。
  */
-public boolean removeItem(Long userId, Long itemId) {
-    return cartItemMapper.delete(Wrappers.<CartItem>lambdaQuery()
-                                         .eq(CartItem::getId, itemId)
-                                         .eq(CartItem::getUserId, userId)) > 0;
+public String removeItem(Long userId, Long itemId, Long expectedVersion) {
+    var delete = Wrappers.<CartItem>lambdaQuery()
+                         .eq(CartItem::getId, itemId)
+                         .eq(CartItem::getUserId, userId);
+    if (expectedVersion != null)
+        delete.eq(CartItem::getVersion, expectedVersion);
+    
+    if (cartItemMapper.delete(delete) > 0)
+        return "已移出购物车";
+    
+    return findOwnedItem(userId, itemId) == null
+           ? "该条目已不存在"
+           : "该条目已在其他页面被修改，请刷新后重试";
+}
+
+/**
+ * 生成结算确认快照（只读当前状态，不锁价、不占库存）。
+ */
+public CheckoutDraft createDraft(Long userId) {
+    CartSnapshot cart = getCart(userId);
+    List<CheckoutDraft.DraftLine> lines = cart.lines().stream()
+            .map(line -> new CheckoutDraft.DraftLine(line.itemId(), line.productId(),
+                    line.quantity(), line.version(), line.price()))
+            .toList();
+    return new CheckoutDraft(lines, cart.totalAmount(), LocalDateTime.now());
+}
+
+/**
+ * 比对确认快照与当前车。返回 null 表示可以下单，否则返回给用户看的变化说明。
+ */
+public String describeChange(CheckoutDraft draft, CartSnapshot current) {
+    // 先看车本身有没有问题（更可操作），再看确认快照是否还有效
+    if (current.lines().isEmpty())
+        return "购物车已空，无法下单";
+    if (current.hasBlockedLine())
+        return "购物车里有已下架、已售罄或超出库存的商品，请先处理";
+    if (draft == null)
+        return "结算信息已失效（会话可能过期），请重新确认订单";
+
+    Map<Long, CheckoutDraft.DraftLine> expected = draft.lines().stream()
+            .collect(Collectors.toMap(CheckoutDraft.DraftLine::itemId, Function.identity()));
+
+    if (expected.size() != current.lines().size())
+        return "购物车内容已变化（条数不同），请重新确认订单";
+
+    for (CartLine line : current.lines()) {
+        CheckoutDraft.DraftLine before = expected.get(line.itemId());
+        if (before == null)
+            return "购物车内容已变化（有新增条目），请重新确认订单";
+        if (before.quantity() != line.quantity())
+            return "「" + line.name() + "」的数量已变化，请重新确认订单";
+        if (before.unitPrice().compareTo(line.price()) != 0)
+            return "「" + line.name() + "」的价格已变化，请重新确认订单";
+    }
+
+    if (draft.totalAmount().compareTo(current.totalAmount()) != 0)
+        return "订单金额已变化，请重新确认订单";
+
+    return null;
 }
 
 /**

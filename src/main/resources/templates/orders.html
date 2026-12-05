@@ -6,6 +6,10 @@
     <title>我的订单 | MyPetStore</title>
     <link rel="stylesheet" th:href="@{/css/app.css}"/>
 </head>
+<!--
+  我的订单。Model：page（Page<OrderSummary>）、status（ALL 或五种状态）、orderNo、pageSize、beyondLastPage
+  筛选、搜索、翻页都保留其余条件（PRD 第 14 章）。
+-->
 <body>
 
 <div th:replace="~{fragments/layout :: siteHeader}"></div>
@@ -15,16 +19,51 @@
 
         <div class="content__head">
             <h1>我的订单</h1>
-            <span class="hint" th:if="${!#lists.isEmpty(orders)}"
-                  th:text="'共 ' + ${#lists.size(orders)} + ' 单'">共 0 单</span>
+            <span class="hint" th:text="'共 ' + ${page.total} + ' 单'">共 0 单</span>
         </div>
 
         <p class="notice" th:if="${notice}" th:text="${notice}">订单已创建</p>
-        <div class="empty" th:if="${#lists.isEmpty(orders)}">
-            还没有订单，<a th:href="@{/category}">去挑点东西</a>
-        </div>
+        <p class="alert" th:if="${error}" th:text="${error}">操作未完成</p>
 
-        <div class="orders" th:unless="${#lists.isEmpty(orders)}">
+        <nav class="tabs">
+            <a th:href="@{/orders(status='ALL', orderNo=${orderNo}, pageSize=${pageSize})}"
+               th:classappend="${status == 'ALL'} ? 'is-active'">全部</a>
+            <a th:href="@{/orders(status='PENDING_PAYMENT', orderNo=${orderNo}, pageSize=${pageSize})}"
+               th:classappend="${status == 'PENDING_PAYMENT'} ? 'is-active'">待付款</a>
+            <a th:href="@{/orders(status='PAID', orderNo=${orderNo}, pageSize=${pageSize})}"
+               th:classappend="${status == 'PAID'} ? 'is-active'">待发货</a>
+            <a th:href="@{/orders(status='SHIPPED', orderNo=${orderNo}, pageSize=${pageSize})}"
+               th:classappend="${status == 'SHIPPED'} ? 'is-active'">已发货</a>
+            <a th:href="@{/orders(status='COMPLETED', orderNo=${orderNo}, pageSize=${pageSize})}"
+               th:classappend="${status == 'COMPLETED'} ? 'is-active'">已完成</a>
+            <a th:href="@{/orders(status='CANCELLED', orderNo=${orderNo}, pageSize=${pageSize})}"
+               th:classappend="${status == 'CANCELLED'} ? 'is-active'">已取消</a>
+        </nav>
+
+        <form class="orders-search" method="get" th:action="@{/orders}">
+            <input type="hidden" name="status" th:value="${status}"/>
+            <input type="hidden" name="pageSize" th:value="${pageSize}"/>
+            <input type="search" name="orderNo" th:value="${orderNo}" maxlength="40"
+                   placeholder="输入完整订单号"/>
+            <button class="btn btn--ghost" type="submit">查询</button>
+            <a class="linkish" th:if="${!#strings.isEmpty(orderNo)}"
+               th:href="@{/orders(status=${status}, pageSize=${pageSize})}">清除</a>
+        </form>
+
+        <p class="empty" th:if="${#lists.isEmpty(page.records)}">
+            <span th:if="${beyondLastPage}"
+                  th:text="'第 ' + ${page.current} + ' 页超出了范围（共 ' + ${page.pages} + ' 页）'">页码超出范围</span>
+            <span th:unless="${beyondLastPage}">没有符合条件的订单</span>
+            <span class="empty__actions">
+                <a th:if="${beyondLastPage}"
+                   th:href="@{/orders(status=${status}, orderNo=${orderNo}, pageSize=${pageSize}, page=${page.pages})}">回到第
+                    <span th:text="${page.pages}">1</span> 页</a>
+                <a th:if="${!#strings.isEmpty(orderNo)} or ${status != 'ALL'}" th:href="@{/orders}">清空筛选</a>
+                <a th:if="${#strings.isEmpty(orderNo)} and ${status == 'ALL'}" th:href="@{/category}">去挑点东西</a>
+            </span>
+        </p>
+
+        <div class="orders" th:unless="${#lists.isEmpty(page.records)}">
             <div class="orders__row orders__row--head">
                 <span>订单号</span>
                 <span>下单时间</span>
@@ -32,7 +71,7 @@
                 <span>状态</span>
                 <span></span>
             </div>
-            <div class="orders__row" th:each="o : ${orders}">
+            <div class="orders__row" th:each="o : ${page.records}">
                 <a class="orders__no" th:href="@{/orders/{id}(id=${o.id})}" th:text="${o.orderNo}">ORD...</a>
                 <span class="orders__time"
                       th:text="${#temporals.format(o.createdAt, 'yyyy-MM-dd HH:mm')}">2026-11-24 18:00</span>
@@ -44,6 +83,13 @@
                 <a class="linkish" th:href="@{/orders/{id}(id=${o.id})}">详情</a>
             </div>
         </div>
+
+        <nav class="pager" th:if="${page.pages > 1}">
+            <a th:each="i : ${#numbers.sequence(1, page.pages)}"
+               th:href="@{/orders(status=${status}, orderNo=${orderNo}, pageSize=${pageSize}, page=${i})}"
+               th:text="${i}"
+               th:classappend="${i == page.current} ? 'is-active'">1</a>
+        </nav>
 
     </div>
 </main>

@@ -41,6 +41,7 @@ public AccountController(AccountService accountService, CartService cartService)
 
 @GetMapping("/signon")
 public String signonPage(@RequestParam(required = false) String returnUrl,
+                         @RequestParam(required = false) String changed,
                          HttpSession session,
                          Model model) {
     if (LoginSession.isLoggedIn(session))
@@ -48,6 +49,7 @@ public String signonPage(@RequestParam(required = false) String returnUrl,
     
     // 把"从哪来"带进表单，登录成功后才能真正回到原页面
     model.addAttribute("returnUrl", normalizeReturnUrl(returnUrl));
+    model.addAttribute("passwordChanged", changed != null);
     return LOGIN_VIEW;
 }
 

@@ -5,6 +5,7 @@ import org.csu.mypetstore.entity.Category;
 import org.csu.mypetstore.entity.Product;
 import org.csu.mypetstore.service.CategoryService;
 import org.csu.mypetstore.service.ProductService;
+import org.csu.mypetstore.support.ParamCheck;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * 商品相关页面控制器。每个方法只做三件事：调 Service、塞 Model、返回视图名。
@@ -21,6 +23,15 @@ import java.util.List;
  */
 @Controller
 public class ProductController {
+
+/** 商品类型白名单（PRD 第 14 章） */
+private static final Set<String> PRODUCT_TYPES =
+        Set.of(CategoryService.TYPE_ALL, CategoryService.TYPE_PETS, CategoryService.TYPE_SUPPLIES);
+
+/** 排序白名单：值由服务端映射成固定 SQL，绝不接收任意字段名 */
+private static final Set<String> SORTS = Set.of(
+        ProductService.SORT_DEFAULT, ProductService.SORT_PRICE_ASC,
+        ProductService.SORT_PRICE_DESC, ProductService.SORT_NEWEST);
 
 private final CategoryService categoryService;
 private final ProductService productService;
@@ -48,15 +59,27 @@ public String productList(@RequestParam(required = false) Long categoryId,
                           @RequestParam(required = false) String productType,
                           @RequestParam(required = false) String sort,
                           @RequestParam(required = false) String keyword,
-                          @RequestParam(defaultValue = "1") long page,
-                          @RequestParam(defaultValue = "6") long pageSize,
+                          @RequestParam(required = false) Long page,
+                          @RequestParam(required = false) Long pageSize,
                           Model model) {
-    String type = CategoryService.normalizeProductType(productType);
-    String appliedSort = ProductService.normalizeSort(sort);
-    
+    // 参数先按 PRD 第 14 章校验：非法值一律 400，不做静默兜底
+    String type = ParamCheck.whitelist(productType, CategoryService.TYPE_ALL, PRODUCT_TYPES,
+            "商品类型只能是 ALL、PETS 或 SUPPLIES");
+    String appliedSort = ParamCheck.whitelist(sort, ProductService.SORT_DEFAULT, SORTS,
+            "排序只能是 DEFAULT、PRICE_ASC、PRICE_DESC 或 NEWEST");
+    String appliedKeyword = ParamCheck.keyword(keyword);
+    long currentPage = ParamCheck.page(page);
+    long currentSize = ParamCheck.pageSize(pageSize, ProductService.DEFAULT_PAGE_SIZE);
+
+    // 分类参数格式由 Spring 转成 400；格式合法但不存在要 404，不能静默展示全部商品
+    Category selected = null;
+    if (categoryId != null) {
+        selected = categoryService.findById(categoryId)
+                                  .orElseThrow(() -> ParamCheck.notFound("该分类不存在或已不可用"));
+    }
+
     // 页面状态统一成「一级分类 + 类型」：从首页点二级进来（如 101）时，
     // 折算成 犬类 + 宠物，这样筛选按钮的选中态和 URL 都能对上。
-    Category selected = categoryService.findById(categoryId).orElse(null);
     Long activeTopId = null;
     if (selected != null) {
         if (selected.getParentId() == null)
@@ -66,18 +89,23 @@ public String productList(@RequestParam(required = false) Long categoryId,
             type = CategoryService.typeOf(selected);
         }
     }
-    
+
     List<Long> categoryIds = categoryService.resolveProductCategoryIds(activeTopId, type);
-    Page<Product> result = productService.search(categoryIds, appliedSort, keyword, page, pageSize);
-    
+    Page<Product> result = productService.search(categoryIds, appliedSort, appliedKeyword,
+                                                 currentPage, currentSize);
+
     model.addAttribute("nav", categoryService.getNavigation());
     model.addAttribute("page", result);
     model.addAttribute("activeTopId", activeTopId);
     model.addAttribute("currentCategory", categoryService.findById(activeTopId).orElse(null));
     model.addAttribute("productType", type);
     model.addAttribute("sort", appliedSort);
-    model.addAttribute("keyword", keyword == null ? "" : keyword);
+    model.addAttribute("keyword", appliedKeyword);
     model.addAttribute("pageSize", result.getSize());
+    model.addAttribute("hasFilter", !appliedKeyword.isEmpty() || activeTopId != null
+                                    || !CategoryService.TYPE_ALL.equals(type));
+    // 页码超过末页：保留筛选，给回最后一页的入口
+    model.addAttribute("beyondLastPage", result.getPages() > 0 && currentPage > result.getPages());
     return "Category";
 }
 

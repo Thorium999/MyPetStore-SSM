@@ -77,7 +77,16 @@
                     </th:block>
                 </div>
                 <p class="empty" th:if="${#lists.isEmpty(page.records)}">
-                    没有符合条件的商品，试试换个分类或清空搜索词
+                    <span th:if="${beyondLastPage}"
+                          th:text="'第 ' + ${page.current} + ' 页超出了范围（共 ' + ${page.pages} + ' 页）'">页码超出范围</span>
+                    <span th:unless="${beyondLastPage}">没有符合条件的商品</span>
+                    <span class="empty__actions">
+                        <a th:if="${beyondLastPage}"
+                           th:href="@{/category(categoryId=${activeTopId}, productType=${productType}, sort=${sort}, keyword=${keyword}, pageSize=${pageSize}, page=${page.pages})}">回到第
+                            <span th:text="${page.pages}">1</span> 页</a>
+                        <a th:if="${hasFilter}" th:href="@{/category}">清空筛选</a>
+                        <a th:unless="${hasFilter}" th:href="@{/main}">回到首页</a>
+                    </span>
                 </p>
 
                 <nav class="pager" th:if="${page.pages > 1}">

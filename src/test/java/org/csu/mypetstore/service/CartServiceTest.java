@@ -157,7 +157,7 @@ void updateQuantityClampsToStock() {
     CartLine line = findLine(BOB, ANOTHER_PRODUCT);
     
     // 库存 73：要 200 件应被夹到库存，并说明是库存不足
-    assertThat(cartService.updateQuantity(BOB, line.itemId(), 200)).contains("库存只有");
+    assertThat(cartService.updateQuantity(BOB, line.itemId(), 200, line.version())).contains("库存只有");
     assertThat(findLine(BOB, ANOTHER_PRODUCT).quantity()).isEqualTo(73);
 }
 
@@ -168,7 +168,7 @@ void updateQuantityClampsToPerOrderLimitWhenStockIsLarger() {
     CartLine line = findLine(BOB, HUGE_STOCK_PRODUCT);
     
     // 库存大于 99 时，上限来自"单次最多"，不能说成库存只有 99 件
-    String message = cartService.updateQuantity(BOB, line.itemId(), 150);
+    String message = cartService.updateQuantity(BOB, line.itemId(), 150, line.version());
     
     assertThat(message).contains("单次最多购买 99 件");
     assertThat(message).doesNotContain("库存只有");
@@ -182,7 +182,7 @@ void updateQuantityRejectsForeignItem() {
     addDirectly(ALICE, NORMAL_PRODUCT, 1);
     CartLine aliceLine = cartService.getCart(ALICE).lines().get(0);
     
-    assertThat(cartService.updateQuantity(BOB, aliceLine.itemId(), 5)).isEqualTo("购物车条目不存在");
+    assertThat(cartService.updateQuantity(BOB, aliceLine.itemId(), 5, aliceLine.version())).isEqualTo("购物车条目不存在");
     assertThat(cartService.getCart(ALICE).lines().get(0).quantity()).isEqualTo(1);
 }
 
@@ -193,8 +193,8 @@ void removeItemOnlyAffectsOwner() {
     addDirectly(ALICE, ANOTHER_PRODUCT, 1);
     CartLine aliceLine = cartService.getCart(ALICE).lines().get(0);
     
-    assertThat(cartService.removeItem(BOB, aliceLine.itemId())).isFalse();
-    assertThat(cartService.removeItem(ALICE, aliceLine.itemId())).isTrue();
+    assertThat(cartService.removeItem(BOB, aliceLine.itemId(), aliceLine.version())).isNotEqualTo("已移出购物车");
+    assertThat(cartService.removeItem(ALICE, aliceLine.itemId(), aliceLine.version())).isEqualTo("已移出购物车");
     assertThat(cartService.getCart(ALICE).lines()).hasSize(1);
 }
 

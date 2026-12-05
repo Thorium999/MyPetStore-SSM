@@ -29,19 +29,20 @@
                 <label class="field">
                     <span>收货人</span>
                     <input type="text" name="receiverName" required maxlength="50"
-                           th:value="${profileName}" autocomplete="name"/>
+                           th:value="${receiverName} ?: ${profileName}" autocomplete="name"/>
                 </label>
 
                 <label class="field">
                     <span>联系电话</span>
                     <input type="text" name="receiverPhone" required maxlength="30"
-                           th:value="${profilePhone}" autocomplete="tel"/>
+                           th:value="${receiverPhone} ?: ${profilePhone}" autocomplete="tel"/>
                 </label>
 
                 <label class="field">
                     <span>收货地址</span>
                     <textarea name="receiverAddress" rows="3" required maxlength="255"
-                              placeholder="省 / 市 / 区 + 详细地址" autocomplete="street-address"></textarea>
+                              placeholder="省 / 市 / 区 + 详细地址" autocomplete="street-address"
+                              th:text="${receiverAddress}"></textarea>
                 </label>
 
                 <button class="btn" type="submit">提交订单</button>

@@ -1,6 +1,7 @@
 package org.csu.mypetstore.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.csu.mypetstore.dto.CartSnapshot;
 import org.csu.mypetstore.dto.OrderSummary;
 import org.csu.mypetstore.dto.Receiver;
@@ -99,7 +100,7 @@ public Long placeOrder(Long userId, Receiver receiver) {
         int quantity = cartItem.getQuantity();
         
         int affected = productMapper.update(null, Wrappers.<Product>lambdaUpdate()
-                                                          .setSql("stock = stock - " + quantity)
+                                                          .setSql("stock = stock - " + quantity + ", version = version + 1")
                                                           .eq(Product::getId, product.getId())
                                                           .eq(Product::getStatus, ProductService.STATUS_ON_SALE)
                                                           .ge(Product::getStock, quantity));
@@ -148,11 +149,18 @@ public Long placeOrder(Long userId, Receiver receiver) {
  * affected == 0 说明状态已经变了（重复提交、被别人取消），这时候去查原因再给提示。
  */
 @Transactional
-public OrderAction pay(Long userId, Long orderId) {
+public OrderAction pay(Long userId, Long orderId, boolean simulateSuccess) {
     SalesOrder order = findOwnOrder(userId, orderId).orElse(null);
     if (order == null)
         return OrderAction.fail("订单不存在");
-    
+
+    // 显式模拟失败：不改状态、不生成凭证、不动库存，允许重试或取消
+    if (!simulateSuccess) {
+        if (!STATUS_PENDING_PAYMENT.equals(order.getStatus()))
+            return OrderAction.fail(describeNotPayable(order.getStatus()));
+        return OrderAction.fail("模拟支付失败：订单仍为待付款，可重试或取消");
+    }
+
     int affected = orderMapper.update(null, Wrappers.<SalesOrder>lambdaUpdate()
                                                     .set(SalesOrder::getStatus, STATUS_PAID)
                                                     .set(SalesOrder::getPaymentMethod, "MOCK")
@@ -190,7 +198,7 @@ public OrderAction cancel(Long userId, Long orderId) {
     
     for (SalesOrderItem item : findOrderItems(orderId)) {
         productMapper.update(null, Wrappers.<Product>lambdaUpdate()
-                                           .setSql("stock = stock + " + item.getQuantity())
+                                           .setSql("stock = stock + " + item.getQuantity() + ", version = version + 1")
                                            .eq(Product::getId, item.getProductId()));
     }
     return OrderAction.ok("订单已取消，库存已退回");
@@ -205,6 +213,38 @@ public List<OrderSummary> listOrders(Long userId) {
                       .map(order -> new OrderSummary(order.getId(), order.getOrderNo(), order.getStatus(),
                                                      statusLabel(order.getStatus()), order.getTotalAmount(), order.getCreatedAt()))
                       .toList();
+}
+
+/**
+ * 确认收货（P1）：仅本人 SHIPPED 订单可转为 COMPLETED，保存首次完成时间。
+ * 条件 UPDATE 保证重复点击不会改写时间。
+ */
+@Transactional
+public OrderAction confirmReceipt(Long userId, Long orderId) {
+    SalesOrder order = findOwnOrder(userId, orderId).orElse(null);
+    if (order == null)
+        return OrderAction.fail("订单不存在");
+
+    int affected = orderMapper.update(null, Wrappers.<SalesOrder>lambdaUpdate()
+                                                    .set(SalesOrder::getStatus, STATUS_COMPLETED)
+                                                    .set(SalesOrder::getCompletedAt, LocalDateTime.now())
+                                                    .eq(SalesOrder::getId, orderId)
+                                                    .eq(SalesOrder::getUserId, userId)
+                                                    .eq(SalesOrder::getStatus, STATUS_SHIPPED));
+    if (affected == 0)
+        return OrderAction.fail(describeNotConfirmable(order.getStatus()));
+
+    return OrderAction.ok("已确认收货，订单完成");
+}
+
+private String describeNotConfirmable(String status) {
+    return switch (status) {
+        case STATUS_COMPLETED -> "订单已完成，无需重复确认";
+        case STATUS_PENDING_PAYMENT -> "订单还未支付，不能确认收货";
+        case STATUS_PAID -> "订单还未发货，不能确认收货";
+        case STATUS_CANCELLED -> "订单已取消";
+        default -> "当前状态不可确认收货";
+    };
 }
 
 private String describeNotPayable(String status) {
@@ -227,6 +267,29 @@ private String nextPaymentNo() {
     String stamp = LocalDateTime.now().format(ORDER_NO_TIME);
     int suffix = ThreadLocalRandom.current().nextInt(1000, 10000);
     return "PAY" + stamp + suffix;
+}
+
+/**
+ * 订单列表分页：本人 + 可选状态 + 可选完整订单号。
+ * 状态与订单号都由调用方先做白名单和长度校验。
+ */
+public Page<OrderSummary> pageOrders(Long userId, String status, String orderNo,
+                                     long page, long pageSize) {
+    Page<SalesOrder> result = orderMapper.selectPage(new Page<>(page, pageSize),
+            Wrappers.<SalesOrder>lambdaQuery()
+                    .eq(SalesOrder::getUserId, userId)
+                    .eq(status != null, SalesOrder::getStatus, status)
+                    .eq(orderNo != null && !orderNo.isBlank(), SalesOrder::getOrderNo, orderNo)
+                    .orderByDesc(SalesOrder::getCreatedAt)
+                    .orderByDesc(SalesOrder::getId));
+
+    Page<OrderSummary> mapped = new Page<>(result.getCurrent(), result.getSize(), result.getTotal());
+    mapped.setRecords(result.getRecords().stream()
+                            .map(order -> new OrderSummary(order.getId(), order.getOrderNo(),
+                                    order.getStatus(), statusLabel(order.getStatus()),
+                                    order.getTotalAmount(), order.getCreatedAt()))
+                            .toList());
+    return mapped;
 }
 
 /**

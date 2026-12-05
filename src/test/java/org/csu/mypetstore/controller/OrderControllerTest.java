@@ -104,9 +104,11 @@ void successfulOrderRedirectsToDetail() throws Exception {
     clearCart(ALICE);
     cartService.addItem(ALICE, 21L, 1);
     cartService.addItem(ALICE, 22L, 2);
-    
+    MockHttpSession session = sessionFor(ALICE);
+    mockMvc.perform(get("/checkout").session(session)).andExpect(status().isOk());
+
     mockMvc.perform(post("/orders").param("_csrf", CSRF)
-                                   .session(sessionFor(ALICE))
+                                   .session(session)
                                    .param("receiverName", "林同学")
                                    .param("receiverPhone", "13800001111")
                                    .param("receiverAddress", "湖南省长沙市岳麓区某路 1 号"))
@@ -172,8 +174,13 @@ private void addDirectly(Long userId, Long productId, int quantity) {
  * 走一遍真实下单，从 Location 里取出订单 id。
  */
 private Long placeOrder(Long userId) throws Exception {
+    // 先走一次结算页生成服务端确认快照，否则提交会被判为"确认失效"；
+    // 两次请求必须复用同一个会话，否则快照不在同一个 Session 里
+    MockHttpSession session = sessionFor(userId);
+    mockMvc.perform(get("/checkout").session(session)).andExpect(status().isOk());
+
     String location = mockMvc.perform(post("/orders").param("_csrf", CSRF)
-                                                     .session(sessionFor(userId))
+                                                     .session(session)
                                                      .param("receiverName", "林同学")
                                                      .param("receiverPhone", "13800001111")
                                                      .param("receiverAddress", "湖南省长沙市岳麓区某路 1 号"))
